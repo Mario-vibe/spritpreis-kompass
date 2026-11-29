@@ -255,7 +255,7 @@ function verdict(F,fc){
     sub="Faustregel bis dahin: kurz vor 12 Uhr ist es meist am günstigsten, kurz nach 12 Uhr am teuersten."}
   else if(save>=3){c="warn";state="Besser warten";head=`Bis ${hm(minP.t)} Uhr voraussichtlich ${de(save,0)} Cent günstiger`;
     sub="Nach der 12-Uhr-Erhöhung fallen die Preise über den Nachmittag und Abend. Der übliche Tiefpunkt liegt kurz vor 12 Uhr."}
-  else{c="good";state="Jetzt tanken ist in Ordnung";head="Bis morgen Mittag ist kaum noch Ersparnis zu erwarten";
+  else{c="good";state="Jetzt tanken ist in Ordnung";head=`Bis ${new Date(nextNoon).toDateString()===now.toDateString()?"heute":"morgen"} Mittag ist kaum noch Ersparnis zu erwarten`;
     sub=`Erwartete Ersparnis bis vor 12 Uhr: unter ${de(Math.max(save,0)+0.5,0)} Cent je Liter.`}
   if(s.nLows>=20&&s.rank<=6)sub+=" Der Preis gehört zu den günstigsten der letzten 30 Tage.";
   return {c,state,head,sub,s};
