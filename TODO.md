@@ -24,6 +24,13 @@
       - Danach entscheiden: Höchstpreis als Linie im Diagramm anzeigen und als Obergrenze in die
         Prognose einbauen (würde den Sprung um 12 Uhr kappen, derzeit Diesel etwa +30 ct auf rund
         229 ct). Greenline (Autobahn) bliebe ungedeckelt.
+- [ ] **Prognose nach Wochentag unterscheiden (etwa Mitte Dezember 2026, wenn einige Wochenenden in den
+      Daten sind):** Bisher nutzt die Prognose alle Tage gleich. Beobachtet: Am Samstag fiel Diesel
+      langsamer (Tiefpunkt erst 19 bis 21 Uhr statt 17 bis 18 Uhr), am Sonntagvormittag gab es weitere
+      Senkungen um 2 bis 3 ct. Bei Super E10 haben famila Quickborn und die Supermarkt-Tankstelle
+      sonn- und feiertags geschlossen; die Prognose verspricht deshalb samstagabends fälschlich
+      „ab etwa 7:15 Uhr günstiger“ für Sonntag. Prüfen: eigene Verläufe für Samstag und für
+      Sonn-/Feiertage (Feiertage Schleswig-Holstein), Öffnungszeiten in der Prognose berücksichtigen.
 - [ ] **Verzögerungsanalyse ansehen (ab etwa Anfang Januar 2027):** Wie viele Tage hinkt die
       Zapfsäule dem Großhandel hinterher? Bei nur 2 bis 3 Tagen könnten tagesaktuelle Börsendaten
       (kostenpflichtig) die Prognose verbessern, bei einer Woche oder mehr lohnt sich das nicht.
