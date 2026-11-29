@@ -90,12 +90,15 @@ function buildFuel(fuel){
     series.push({t,k:ci-NCYC,m:Math.round((t-STARTS[ci])/MIN),st:vals,best:vals[bi],bi});
   }
   const byK={};series.forEach(p=>{(byK[p.k]=byK[p.k]||[]).push(p)});
+  // Vollständiger Tag: deckt 12 Uhr bis 12 Uhr ab. Nächtliche Lücken zählen nicht, wenn alle Tankstellen
+  // der Auswahl nachts geschlossen haben (Mamas Tankstellen bei Super E10: etwa 0 bis 5 Uhr).
+  const isFull=a=>!!a&&a.length>=150&&a[0].m<=60&&a[a.length-1].m>=1380;
   const daily=[];
   for(let k=-NCYC;k<=0;k++){const a=byK[k];if(!a||!a.length)continue;
     let hi=-1e9,lo=1e9;a.forEach(p=>{hi=Math.max(hi,p.best);lo=Math.min(lo,p.best)});
-    daily.push({k,t:cycStart(k),hi,lo:k===0?null:lo,full:a.length>=250});
+    daily.push({k,t:cycStart(k),hi,lo:k===0?null:lo,full:isFull(a)});
   }
-  return {fuel,series,byK,daily,scope};
+  return {fuel,series,byK,daily,scope,isFull};
 }
 const fuels=S.fuels.filter(f=>FUELNAME[f]);
 const DATA={},FC={};
@@ -105,7 +108,7 @@ if(!fuels.some(f=>DATA[f].series.length)){$("v-head").textContent="Noch keine Pr
 /* ---------- Prognose ---------- */
 const q=(arr,p)=>{const a=[...arr].sort((x,y)=>x-y);const i=(a.length-1)*p;const lo=Math.floor(i);return a[lo]+(a[Math.ceil(i)]-a[lo])*(i-lo)};
 function profiles(F){
-  const ks=Object.keys(F.byK).map(Number).filter(k=>k<0&&F.byK[k].length>=250).sort((a,b)=>a-b).slice(-14);
+  const ks=Object.keys(F.byK).map(Number).filter(k=>k<0&&F.isFull(F.byK[k])).sort((a,b)=>a-b).slice(-14);
   // Bezugspunkt ist die Tagesspitze, weil manche Tankstellen erst ein paar Minuten nach 12 Uhr erhöhen
   return ks.map(k=>{const arr=[];const a=F.byK[k];const top=Math.max(...a.map(p=>p.best));a.forEach(p=>{arr[Math.round(p.m/STEP)]=p.best-top});
     for(let i=1;i<arr.length;i++)if(arr[i]==null)arr[i]=arr[i-1];return arr});
