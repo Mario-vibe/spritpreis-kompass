@@ -253,7 +253,7 @@ function verdict(F,fc){
     sub="Um 12 Uhr dürfen die Tankstellen wieder erhöhen."+(fc&&fc.P.length>=3?` Erwartet wird danach ein Preis um ${eur(fc.peak1)} €.`:"")}
   else if(!minP){c="warn";state="Noch zu wenig Verlauf";head="Für eine Prognose fehlen noch einige Tage Daten";
     sub="Faustregel bis dahin: kurz vor 12 Uhr ist es meist am günstigsten, kurz nach 12 Uhr am teuersten."}
-  else if(save>=3){c="warn";state="Besser warten";head=`Bis ${hm(minP.t)} Uhr voraussichtlich ${de(save,0)} Cent günstiger`;
+  else if(save>=3){c="warn";state="Besser warten";head=`Ab etwa ${hm(minP.t)} Uhr voraussichtlich ${de(save,0)} Cent günstiger`;
     sub="Nach der 12-Uhr-Erhöhung fallen die Preise über den Nachmittag und Abend. Der übliche Tiefpunkt liegt kurz vor 12 Uhr."}
   else{c="good";state="Jetzt tanken ist in Ordnung";head=`Bis ${new Date(nextNoon).toDateString()===now.toDateString()?"heute":"morgen"} Mittag ist kaum noch Ersparnis zu erwarten`;
     sub=`Erwartete Ersparnis bis vor 12 Uhr: unter ${de(Math.max(save,0)+0.5,0)} Cent je Liter.`}
