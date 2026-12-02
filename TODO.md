@@ -5,25 +5,24 @@
       (Fahrzeugschein Feld D.2/D.3 und B). Eintragen in `config.json` unter `vehicles` → Mama.
 - [x] **Tankgröße Bulli:** 80 l. **Tankgröße Opel:** 48 l. Für „voll“ werden 90 % angenommen.
 - [x] **Tankmenge Opel:** 30 l (Tankliste: Durchschnitt 27 l, höchstens etwa 45 l).
-- [ ] **Tankrabatt und Spritpreisdeckel prüfen (Mitte Dezember 2026):**
-      - Wird die Senkung der Energiesteuer über den 31.12.2026 hinaus verlängert? Falls ja,
-        `rabatt_end` in `config.json` anpassen.
-      - Spritpreisdeckel: Entwurf des Wirtschaftsministeriums, Kabinettsbeschluss geplant am
-        2.12.2026. Stand Ende November: Start spätestens 1.1.2027, befristet bis 31.3.2027
-        (Verlängerung auf höchstens ein Jahr möglich), bundesweiter Höchstpreis für E5, E10 und
-        Diesel, an Werktagen von der Markttransparenzstelle beim Bundeskartellamt per Formel
-        berechnet, Bußgeld bis 100.000 €, Autobahntankstellen ausgenommen, Länder dürfen abweichen.
-        Strittig: Bezug teuerste Region oder Durchschnitt (davon hängt ab, ob der Deckel überhaupt greift).
-      - Prüfen: Was wurde endgültig beschlossen? Ersetzt der Deckel den Tankrabatt? Startet er am
-        1.1. oder erst am 3.1.2027 (so ein Bericht)?
-      - 12-Uhr-Regel: Bleibt sie bestehen? Bisher keine ausdrückliche Aussage gefunden, aber alles
-        deutet darauf hin: Der Höchstpreis soll jeweils am Folgetag ab 12 Uhr gelten, und das RWI
-        sieht die Wirkung des Deckels vor allem im Kappen der 12-Uhr-Spitze. Falls sie doch entfällt
-        oder sich ändert, müssen Prognose und Hinweise in der App angepasst werden.
+- [ ] **Spritpreisdeckel prüfen (nach dem 18.12.2026):**
+      - Stand Kabinettsbeschluss 2.12.2026:
+        - Der Tankrabatt endet zum 31.12.2026 und wird nicht verlängert. Er wird vom Deckel
+          abgelöst („kein Tankrabatt in neuem Gewand“). `rabatt_end` (2027-01-01) passt so.
+        - Die 12-Uhr-Regel bleibt bestehen. Prognose und Hinweise bleiben gültig.
+        - Der erste Höchstpreis wird am Montag, 4.1.2027, berechnet und gilt ab Dienstag,
+          5.1.2027, 12 Uhr, danach jeweils ab 12 Uhr des Folgetags.
+        - Laufzeit bis Ende März 2027, verlängerbar um jeweils bis zu drei Monate bis
+          höchstens Ende 2027.
+        - Die Markttransparenzstelle setzt ihn Montag bis Freitag für E5, E10 und Diesel fest
+          (Großhandelspreis + Marge + Mehrwertsteuer). Laut Berichten einige Cent niedriger als
+          im Entwurf.
+        - Autobahntankstellen sind jetzt einbezogen, mit höherer Marge (35 ct laut einer Quelle).
+      - Prüfen: Haben Bundestag und Bundesrat bis 18.12. zugestimmt? Gab es Änderungen?
       - Klären: Veröffentlicht das Bundeskartellamt den Höchstpreis täglich in abrufbarer Form?
       - Danach entscheiden: Höchstpreis als Linie im Diagramm anzeigen und als Obergrenze in die
-        Prognose einbauen (würde den Sprung um 12 Uhr kappen, derzeit Diesel etwa +30 ct auf rund
-        229 ct). Greenline (Autobahn) bliebe ungedeckelt.
+        Prognose einbauen. Das würde den Sprung um 12 Uhr kappen, derzeit Diesel etwa +30 ct auf
+        rund 229 ct. Greenline (Autobahn) wäre ebenfalls gedeckelt, mit höherem Spielraum.
 - [ ] **Prognose nach Wochentag unterscheiden (etwa Mitte Dezember 2026, wenn einige Wochenenden in den
       Daten sind):** Bisher nutzt die Prognose alle Tage gleich. Beobachtet: Am Samstag fiel Diesel
       langsamer (Tiefpunkt erst 19 bis 21 Uhr statt 17 bis 18 Uhr), am Sonntagvormittag gab es weitere
