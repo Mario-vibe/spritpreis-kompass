@@ -331,6 +331,9 @@ function render(){
     const c={v:v.name,fill:v.fill_l,l100:v.l_per_100km,rf:RF,me,best,isBest:o.i===pk.o.i,d};
     const txt=o.i===pk.o.i?"beste Wahl":Math.abs(d)<MIN_GAIN?"fast gleich":eur2(d);
     return `<td class="gain calc ${o.i===pk.o.i?"pos":d<=-MIN_GAIN?"neg":"flat"}" tabindex="0" data-calc="${esc(JSON.stringify(c))}">${txt}</td>`};
+  // Badge an der sinnvollsten Tankstelle je Fahrzeug, mit den Namen aller Fahrzeuge, für die sie es ist
+  const smartTag=o=>{const vs=VEH.filter(v=>{const pk=PICK.get(v);return pk&&pk.o.i===o.i});
+    return vs.length?`<span class="smart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>sinnvollste · ${vs.map(v=>esc(v.name)).join(", ")}</span>`:""};
   $("tbl-head").innerHTML="<th>Tankstelle</th><th>"+(F.scope.personal?"km ab "+esc(F.scope.home.name):"km")+"</th><th>jetzt</th><th>ggü. gestern</th><th>seit 12 Uhr</th>"+VEH.map(v=>`<th title="Kosten je Tankfüllung (${litTxt(v.fill_l)}) samt Hin- und Rückfahrt, verglichen mit der sinnvollsten Tankstelle">${esc(v.name)}</th>`).join("");
   const nCols=5+VEH.length;
   // Gehört der Kraftstoff nur zu Fahrzeugen mit eigenem Wohnort (Mama), zeigt die Tabelle nur deren Tankstellen
@@ -344,7 +347,7 @@ function render(){
     if(o.p==null)return `<tr><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div>${esc(o.x.name)}${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="muted" colspan="${nCols-2}">geschlossen oder kein Preis</td></tr>`;
     const yp=s.yRow?s.yRow.st[o.i]:null;const d=yp!=null?o.p-yp:null;
     const peak=Math.max(...today.map(p=>p.st[o.i]).filter(v=>v!=null),o.p);const fell=peak-o.p;
-    return `<tr class="${o.i===last.bi?"best":""}"><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div>${esc(o.x.name)}${o.i===last.bi?'<span class="tag">günstigste</span>':""}${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="p">${priceHTML(o.p)}</td><td class="num ${d==null?"":cls(d)}">${d==null?"–":sgn(d)}</td><td class="num muted">${fell>0.05?"−"+de(fell,0)+" ct":"noch keine Senkung"}</td>${VEH.map(v=>gainCell(o,v)).join("")}</tr>`}).join("");
+    return `<tr class="${o.i===last.bi?"best":""}"><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div><div class="nm"><span>${esc(o.x.name)}</span>${o.i===last.bi?'<span class="tag">günstigste</span>':""}${smartTag(o)}</div>${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="p">${priceHTML(o.p)}</td><td class="num ${d==null?"":cls(d)}">${d==null?"–":sgn(d)}</td><td class="num muted">${fell>0.05?"−"+de(fell,0)+" ct":"noch keine Senkung"}</td>${VEH.map(v=>gainCell(o,v)).join("")}</tr>`}).join("");
   const shownTypes=[...new Set(shown.map(o=>o.x.type).filter(t=>TYPE_ICON[t]))];
   $("tbl-legend").innerHTML=shownTypes.map(t=>`<span>${typeIcon(t)}${TYPE_ICON[t].t}</span>`).join("");$("tbl-legend").hidden=!shownTypes.length;
   const allBtn=$("tbl-all");
