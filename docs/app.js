@@ -171,7 +171,8 @@ function lineChart(el,cfg){
     const r=svg.getBoundingClientRect();const sx=(e.clientX-r.left)*Wd/r.width;const xv=x0+(sx-pad.l)/(Wd-pad.l-pad.r)*(x1-x0);
     if(sx<pad.l||sx>Wd-pad.r){hide();return}
     let rows="",dd="";
-    all.forEach(s=>{const p=nearest(s.pts,xv);if(!p||p[1]==null)return;
+    // Infokasten: wahlweise in umgekehrter Zeichenreihenfolge (die zuletzt gezeichnete, oberste Linie zuerst)
+    (cfg.tipReverse?[...all].reverse():all).forEach(s=>{const p=nearest(s.pts,xv);if(!p||p[1]==null)return;
       rows+=`<div class="r"><i class="sw" style="background:${s.color==="transparent"?"var(--band)":s.color}"></i>${s.name}: <b class="num">${cfg.tipFmt?cfg.tipFmt(p[1]):de(p[1],1)}</b></div>`;
       if(!s.hidden)dd+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`});
     if(!rows){hide();return}
@@ -414,7 +415,7 @@ function render(){
     for(let i=0;i<n;i++)avgDay.push([i*STEP,ref+P.reduce((a,p)=>a+p[Math.min(i,p.length-1)],0)/P.length])}
   const hTicks=[0,180,360,540,720,900,1080,1260,1440].map(m=>({v:m,label:((12+m/60)%24)+" Uhr"}));
   lineChart($("ch-day"),{x:[0,1440],aria:"Tagesprofil heute, gestern und Durchschnitt",stepTip:true,
-    series:[{name:"Ø 14 Tage",color:"var(--s3)",pts:avgDay},{name:"gestern",color:"var(--s2)",pts:prof(-1),step:true},{name:"heute",color:"var(--s1)",pts:prof(0),step:true,end:true}],
+    series:[{name:"Ø 14 Tage",color:"var(--s3)",pts:avgDay},{name:"gestern",color:"var(--s2)",pts:prof(-1),step:true},{name:"heute",color:"var(--s1)",pts:prof(0),step:true,end:true}],tipReverse:true,
     xTicks:hTicks,tol:10,minStep:1,yFmt:v=>de(v/100,2),tipFmt:priceTxt,xFmt:m=>hm(cyc0+m*MIN)+" Uhr"});
 
   // Rückblick und Ausblick
