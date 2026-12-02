@@ -426,7 +426,7 @@ function render(){
   while(md.getTime()<=lt){mTicks.push({v:md.getTime(),label:md.toLocaleDateString("de-DE",{month:"short"})});md.setMonth(md.getMonth()+1)}
   const fd=fc?fc.days:[];const lastH=hist[hist.length-1];
   lineChart($("ch-long"),{x:[lf,lt],aria:"Tagesspanne und Ausblick",
-    series:[{name:"Tagestief",color:"var(--s1)",pts:hist.map(d=>[d.t,d.lo]),end:true},{name:"Tageshoch",color:"transparent",hidden:true,pts:hist.map(d=>[d.t,d.hi])},
+    series:[{name:"Tageshoch",color:"transparent",hidden:true,pts:hist.map(d=>[d.t,d.hi])},{name:"Tagestief",color:"var(--s1)",pts:hist.map(d=>[d.t,d.lo]),end:true},
       {name:"Ausblick Tagestief",color:"var(--s1)",dash:true,pts:lastH?[[lastH.t,lastH.lo]].concat(fd.map(d=>[d.t,d.y])):[]}],
     bands:[{pts:hist.map(d=>[d.t,d.lo,d.hi])},{pts:fd.map(d=>[d.t,d.lo,d.hi]),color:"var(--range)"}],
     ranges:[{x0:RS,x1:RE,label:"Tankrabatt"}],
