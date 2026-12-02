@@ -46,6 +46,8 @@ p{margin:0}
 .num{font-variant-numeric:tabular-nums}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;flex-direction:column;gap:4px}
+.title-row{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.top-time{font-size:.85rem;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:600}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
@@ -197,7 +199,7 @@ footer{font-size:.8rem;color:var(--ink-3)}
   <header class="top">
     <div class="brand">
       <span class="eyebrow" id="eyebrow">Tankstellen in der Umgebung</span>
-      <h1>Spritpreis-Kompass</h1>
+      <div class="title-row"><h1>Spritpreis-Kompass</h1><span class="top-time" id="top-time"></span></div>
     </div>
     <div class="controls">
       <div class="seg" role="group" aria-label="Kraftstoff" id="seg"></div>

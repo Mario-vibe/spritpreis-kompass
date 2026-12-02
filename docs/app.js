@@ -315,6 +315,8 @@ function render(){
 
   // Tabelle
   $("tbl-time").textContent=`Stand ${hm(now)} Uhr`;
+  // Stand auch oben neben dem Titel; liegt er nicht von heute, mit Datum
+  $("top-time").textContent=`Stand ${new Date().toDateString()===now.toDateString()?"":now.getDate()+"."+(now.getMonth()+1)+"., "}${hm(now)} Uhr`;
   const today=F.byK[0]||[];
   const rows=stn.map((x,i)=>({x,i,p:last.st[i]}));
   // Lohnt die Fahrt? Je Fahrzeug: Bezug ist die nächstgelegene geöffnete Tankstelle ab dessen Wohnort.
