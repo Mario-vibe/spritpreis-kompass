@@ -70,6 +70,7 @@ p{margin:0}
 @media (max-width:520px){.compare{grid-template-columns:1fr}}
 .compare .k{font-size:.78rem;color:var(--ink-2)}
 .compare .v{font-family:var(--f-display);font-size:1.5rem;font-weight:600}
+.compare .v-txt{font-size:.95rem;font-weight:600;line-height:1.35;margin-top:2px}
 .up{color:var(--bad)} .down{color:var(--good)}
 .pylon{background:var(--pylon);color:#e8eeee;border-radius:14px;padding:18px;display:grid;gap:10px;align-content:start;border:1px solid var(--line)}
 .pylon .lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:#9fb2b4}
@@ -220,7 +221,7 @@ footer{font-size:.8rem;color:var(--ink-3)}
       <div class="compare">
         <div><div class="k">gegenüber gestern, gleiche Uhrzeit</div><div id="c-yday" class="v num">–</div></div>
         <div><div class="k">gegenüber Ø 7 Tage, gleiche Uhrzeit</div><div id="c-week" class="v num">–</div></div>
-        <div><div class="k">Rang unter den Tagestiefs der letzten 30 Tage</div><div id="c-rank" class="v num">–</div></div>
+        <div><div class="k">Vergleich mit den Tagestiefs (bis 30 Tage)</div><div id="c-rank" class="v-txt">–</div></div>
       </div>
     </div>
     <div class="pylon" aria-live="polite">

@@ -248,6 +248,9 @@ function stats(F){
   const rank=lows.filter(v=>v<last.best).length+1;
   return {last,dY:y?last.best-y.best:null,dW:wAvg!=null?last.best-wAvg:null,rank,nLows:lows.length,yRow:y};
 }
+// Preis jetzt im Vergleich zu den Tagestiefs der bisherigen Tage (höchstens 30)
+function rankTxt(s){const n=s.nLows,cheaper=s.rank-1,tage=n===1?"des letzten Tages":`der letzten ${n} Tage`;
+  return cheaper>=n?`momentan teurer als alle Tagestiefs ${tage}`:cheaper===0?`momentan günstiger als alle Tagestiefs ${tage}`:`momentan teurer als ${cheaper} der Tagestiefs ${tage}`}
 function verdict(F,fc){
   const s=stats(F),cur=s.last.best;
   const nextNoon=cycStart(1);const before=fc?fc.pts.filter(p=>p.t<nextNoon):[];
@@ -299,7 +302,8 @@ function render(){
   $("v-head").textContent=v.head;$("v-sub").textContent=v.sub;
   $("c-yday").textContent=s.dY==null?"–":sgn(s.dY);$("c-yday").className="v num "+(s.dY==null?"":cls(s.dY));
   $("c-week").textContent=s.dW==null?"–":sgn(s.dW);$("c-week").className="v num "+(s.dW==null?"":cls(s.dW));
-  $("c-rank").textContent=s.nLows>=7?`${s.rank}. von ${s.nLows+1}`:"–";
+  // Wie steht der Preis jetzt im Vergleich zu den Tagestiefs der bisherigen Tage (höchstens 30)?
+  $("c-rank").textContent=s.nLows<7?"–":rankTxt(s);
   $("p-fuel").textContent=`${name} · günstigster Preis`;
   $("p-price").innerHTML=priceHTML(last.best)+'<span style="font-size:.4em"> €</span>';
   // km im Preisfeld: bei Mamas Kraftstoff ab ihrem Wohnort, sonst ab deinem
@@ -482,8 +486,8 @@ function render(){
     const where=[stn[el.bi].name,stn[el.bi].street,stn[el.bi].place].filter(Boolean).join(", ");
     $("mama").hidden=false;
     $("mama-text").innerHTML=good
-      ?`<b style="color:var(--good)">Guter Preis.</b> Super E10 kostet gerade ${priceTxt(el.best)} bei ${esc(where)}, Platz ${es.rank} der letzten ${es.nLows} Tagestiefs.`
-      :`Super E10 kostet gerade ${priceTxt(el.best)} bei ${esc(where)}`+(es.nLows>=7?`, Platz ${es.rank} der letzten ${es.nLows} Tagestiefs. Kein besonders günstiger Preis.`:".");
+      ?`<b style="color:var(--good)">Guter Preis.</b> Super E10 kostet gerade ${priceTxt(el.best)} bei ${esc(where)}, ${rankTxt(es)}.`
+      :`Super E10 kostet gerade ${priceTxt(el.best)} bei ${esc(where)}`+(es.nLows>=7?`, ${rankTxt(es)}. Kein besonders günstiger Preis.`:".");
     const MV=(S.vehicles||[]).find(v=>v.fuel==="e10"&&v.home);
     let tip="",tipHTML="";
     if(MV){const pk=makeCalc(stn.map((x,i)=>({x,i,p:el.st[i]})),[MV]).pick(MV);
