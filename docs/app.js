@@ -174,7 +174,8 @@ function lineChart(el,cfg){
     // Infokasten: wahlweise in umgekehrter Zeichenreihenfolge (die zuletzt gezeichnete, oberste Linie zuerst)
     (cfg.tipReverse?[...all].reverse():all).forEach(s=>{const p=nearest(s.pts,xv);if(!p||p[1]==null)return;
       rows+=`<div class="r"><i class="sw" style="background:${s.color==="transparent"?"var(--band)":s.color}"></i>${s.name}: <b class="num">${cfg.tipFmt?cfg.tipFmt(p[1]):de(p[1],1)}</b></div>`;
-      if(!s.hidden)dd+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`});
+      // Punkte immer in Zeichenreihenfolge: die oberste Linie (z. B. "heute") liegt auch mit ihrem Punkt oben
+      if(!s.hidden){const c=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`;dd=cfg.tipReverse?c+dd:dd+c}});
     if(!rows){hide();return}
     xh.setAttribute("x1",sx);xh.setAttribute("x2",sx);xh.setAttribute("visibility","visible");dots.innerHTML=dd;
     tip.innerHTML=`<div class="t">${cfg.xFmt(xv)}</div>${rows}`;tip.hidden=false;
