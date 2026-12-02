@@ -335,6 +335,8 @@ function render(){
     return `<td class="gain calc ${o.i===pk.o.i?"pos":d<=-MIN_GAIN?"neg":"flat"}" tabindex="0" data-calc="${esc(JSON.stringify(c))}">${txt}</td>`};
   // Badge an der sinnvollsten Tankstelle je Fahrzeug, mit den Namen aller Fahrzeuge, für die sie es ist
   const BULB='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 6.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"/><path d="M12 1.5v1.8M4.6 4.6l1.3 1.3M19.4 4.6l-1.3 1.3M2 11.5h1.8M20.2 11.5H22"/></svg>';
+  const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.3a4.5 4.5 0 1 0 0 7.4M7 10.5h6M7 13.5h6"/></svg>';
+  const CHEAP=`<span class="cheap" title="günstigste Tankstelle">${COIN}<span class="sr">günstigste</span></span>`;
   const smartTag=o=>{const vs=VEH.filter(v=>{const pk=PICK.get(v);return pk&&pk.o.i===o.i});
     return vs.length?`<span class="smart" title="sinnvollste Tankstelle für ${vs.map(v=>esc(v.name)).join(", ")}">${BULB}<span class="sr">sinnvollste für </span>${vs.map(v=>esc(v.name)).join(", ")}</span>`:""};
   $("tbl-head").innerHTML="<th>Tankstelle</th><th>"+(F.scope.personal?"km ab "+esc(F.scope.home.name):"km")+"</th><th>jetzt</th><th>ggü. gestern</th><th>seit 12 Uhr</th>"+VEH.map(v=>`<th title="Kosten je Tankfüllung (${litTxt(v.fill_l)}) samt Hin- und Rückfahrt, verglichen mit der sinnvollsten Tankstelle">${esc(v.name)}</th>`).join("");
@@ -350,10 +352,10 @@ function render(){
     if(o.p==null)return `<tr><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div>${esc(o.x.name)}${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="muted" colspan="${nCols-2}">geschlossen oder kein Preis</td></tr>`;
     const yp=s.yRow?s.yRow.st[o.i]:null;const d=yp!=null?o.p-yp:null;
     const peak=Math.max(...today.map(p=>p.st[o.i]).filter(v=>v!=null),o.p);const fell=peak-o.p;
-    return `<tr class="${o.i===last.bi?"best":""}"><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div><div class="nm"><span>${esc(o.x.name)}</span>${o.i===last.bi?'<span class="tag">günstigste</span>':""}${smartTag(o)}</div>${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="p">${priceHTML(o.p)}</td><td class="num ${d==null?"":cls(d)}">${d==null?"–":sgn(d)}</td><td class="num muted">${fell>0.05?"−"+de(fell,0)+" ct":"noch keine Senkung"}</td>${VEH.map(v=>gainCell(o,v)).join("")}</tr>`}).join("");
+    return `<tr class="${o.i===last.bi?"best":""}"><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div><div class="nm"><span>${esc(o.x.name)}</span>${o.i===last.bi?CHEAP:""}${smartTag(o)}</div>${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="p">${priceHTML(o.p)}</td><td class="num ${d==null?"":cls(d)}">${d==null?"–":sgn(d)}</td><td class="num muted">${fell>0.05?"−"+de(fell,0)+" ct":"noch keine Senkung"}</td>${VEH.map(v=>gainCell(o,v)).join("")}</tr>`}).join("");
   const shownTypes=[...new Set(shown.map(o=>o.x.type).filter(t=>TYPE_ICON[t]))];
   const hasSmart=shown.some(o=>smartTag(o));
-  $("tbl-legend").innerHTML=(hasSmart?`<span><span class="smart lg">${BULB}</span>sinnvollste Tankstelle mit Fahrtkosten</span>`:"")+shownTypes.map(t=>`<span>${typeIcon(t)}${TYPE_ICON[t].t}</span>`).join("");$("tbl-legend").hidden=!shownTypes.length&&!hasSmart;
+  $("tbl-legend").innerHTML=`<span><span class="cheap">${COIN}</span>günstigste Tankstelle</span>`+(hasSmart?`<span><span class="smart lg">${BULB}</span>sinnvollste Tankstelle mit Fahrtkosten</span>`:"")+shownTypes.map(t=>`<span>${typeIcon(t)}${TYPE_ICON[t].t}</span>`).join("");$("tbl-legend").hidden=false;
   const allBtn=$("tbl-all");
   if(personal){allBtn.hidden=false;allBtn.textContent=tblAll?`Nur ${VEH.map(v=>v.name).join(" und ")}s Tankstellen zeigen`:`Alle ${rows.length} Tankstellen zeigen`;allBtn.setAttribute("aria-pressed",tblAll)}
   else allBtn.hidden=true;
