@@ -429,7 +429,8 @@ function render(){
   const ticks=[];for(let t=cycStart(-3);t<=to;t+=12*HOUR){const d=new Date(t);ticks.push({v:t,label:d.getHours()===12?"12 Uhr":wd(t)+" 0 Uhr"})}
   const vl=[-2,-1,0,1].map(k=>({x:cycStart(k)}));vl.push({x:now.getTime(),label:"Stand "+hm(now),strong:true});
   lineChart($("ch-48"),{x:[from,to],aria:"Preisverlauf 48 Stunden und Prognose",stepTip:true,
-    series:[{name:"gemessen",color:"var(--s1)",pts:meas,step:true,end:true},{name:"Prognose",color:"var(--s1)",pts:fpts.length?[[last.t,last.best]].concat(fpts.map(p=>[p.t,p.y])):[],step:true,dash:true}],
+    // Grenzen der üblichen Schwankung nur im Kästchen (unsichtbare Reihen), Reihenfolge oben → Prognose → unten
+    series:[{name:"gemessen",color:"var(--s1)",pts:meas,step:true,end:true},{name:"obere Grenze",color:"transparent",hidden:true,pts:fpts.map(p=>[p.t,p.hi]),step:true},{name:"Prognose",color:"var(--s1)",pts:fpts.length?[[last.t,last.best]].concat(fpts.map(p=>[p.t,p.y])):[],step:true,dash:true},{name:"untere Grenze",color:"transparent",hidden:true,pts:fpts.map(p=>[p.t,p.lo]),step:true}],
     bands:[{pts:fpts.map(p=>[p.t,p.lo,p.hi])}],vlines:vl,xTicks:ticks,tol:10*MIN,
     minStep:1,yFmt:v=>de(v/100,2),tipFmt:priceTxt,xFmt:t=>new Date(t).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"})+", "+hm(t)+" Uhr"});
 
