@@ -472,7 +472,7 @@ function render(){
     if(rel&&lastK&&hist.length){const D=k=>new Date(k+"T12:00:00").getTime();const first=Math.max(hist[0].t,D(lastK)+DAY);
       for(let w=1;w<=8;w++){const cov=D(rel)+(7*w-1)*DAY,add=Math.max(0,Math.floor((cov-first)/DAY)+1);
         if(n+add>=N){const show=D(rel)+(7*w+1)*DAY;when=show>now.getTime()?`, voraussichtlich am <b>${new Date(show).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"numeric"})}</b>`:", voraussichtlich mit der nächsten Lieferung der EIA";break}}}
-    const cells=Array.from({length:N},(_,i)=>`<i class="${i<n-nb?"on":i<n?"br":""}"></i>`).join("");
+    const cells=Array.from({length:N},(_,i)=>{const d=mDays[i];return d?`<i class="${mkDay(fuel,d.t)===2?"br":"on"}" title="${dm(d.t)}${mkDay(fuel,d.t)===2?", überbrückt":""}"></i>`:"<i></i>"}).join("");
     $("ch-mk").innerHTML=`<div class="mk-prog"><p class="small muted">Das Diagramm erscheint ab ${N} Tagen mit Preisen und Marktdaten${when}${/\.(<\/b>)?$/.test(when)?"":"."}</p>
       <div class="bar" role="img" aria-label="${n} von ${N} Tagen${nb?", davon "+nb+" überbrückt":""}">${cells}</div>
       <div class="sc"><span>${n} von ${N} Tagen${nb?` <span class="br-key"></span> ${nb} überbrückt`:""}</span>${lastK?`<span>Stand EIA: ${new Date(lastK+"T12:00:00").toLocaleDateString("de-DE",{day:"numeric",month:"numeric"})}</span>`:""}</div></div>`;
