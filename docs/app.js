@@ -329,6 +329,7 @@ function render(){
   // Stand auch oben neben dem Titel; liegt er nicht von heute, mit Datum
   $("top-time").textContent=`Stand ${new Date().toDateString()===now.toDateString()?"":now.getDate()+"."+(now.getMonth()+1)+"., "}${hm(now)} Uhr`;
   const today=F.byK[0]||[];
+  const lastPrice=i=>{for(let j=F.series.length-1;j>=0;j--){const q=F.series[j];if(now.getTime()-q.t>48*3600e3)break;if(q.st[i]!=null)return {p:q.st[i],t:q.t}}return null};
   const rows=stn.map((x,i)=>({x,i,p:last.st[i]}));
   // Lohnt die Fahrt? Je Fahrzeug: Bezug ist die nächstgelegene geöffnete Tankstelle ab dessen Wohnort.
   const VEH=(S.vehicles||[]).filter(v=>v.fuel===fuel);
@@ -360,6 +361,9 @@ function render(){
   const SC=F.scope,kmCell=o=>{const d=SC.km[o.i];return d>=1e9?"":de(d,1)};
   $("tbl").innerHTML=shown.slice().sort((a,b)=>((a.p??1e9)-(b.p??1e9))||(SC.km[a.i]-SC.km[b.i])).map(o=>{
     const addr=`<div class="small muted">${esc([o.x.street,o.x.place].filter(Boolean).join(", "))}${o.x.unterwegs?" · unterwegs":""}</div>`;
+    // geschlossen: letzten Preis grau zeigen; wegen der 12-Uhr-Regel öffnet sie höchstens zu diesem Preis
+    const lp=o.p==null?lastPrice(o.i):null;
+    if(lp)return `<tr class="closed"><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div><div class="nm"><span>${esc(o.x.name)}</span><span class="cl-pill">geschlossen</span></div>${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="p lp" title="letzter Preis vor Schließung, ${hm(new Date(lp.t))} Uhr"><span class="pv">${priceHTML(lp.p)}</span><span class="lp-cap">zuletzt</span></td>${"<td class=\"num muted\">–</td>".repeat(nCols-3)}</tr>`;
     if(o.p==null)return `<tr><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div>${esc(o.x.name)}${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="muted" colspan="${nCols-2}">geschlossen oder kein Preis</td></tr>`;
     const yp=s.yRow?s.yRow.st[o.i]:null;const d=yp!=null?o.p-yp:null;
     const peak=Math.max(...today.map(p=>p.st[o.i]).filter(v=>v!=null),o.p);const fell=peak-o.p;
