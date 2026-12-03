@@ -41,15 +41,22 @@ const co2=fuel=>TAX.co2_ct[fuel]||0;
 /* ---------- Markt (Tageswerte, Lücken mit Vortag gefüllt) ---------- */
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 // Jede Größe einzeln mit dem letzten bekannten Wert füllen (höchstens 4 Tage), weil EIA und EZB unterschiedliche Feiertage haben
-const MK={};
+const MK={};let MK_LAST={};
 (function(){const F=["brent_usd_bbl","diesel_usd_gal","gasoline_usd_gal","usd_per_eur"];const last={},lastD={};
   const rows=(S.market||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
   rows.forEach(r=>{const t=new Date(r.date+"T12:00:00").getTime();const o={date:r.date};
-    F.forEach(f=>{if(r[f]!=null){last[f]=r[f];lastD[f]=t}o[f]=last[f]!=null&&t-lastD[f]<=4*DAY?last[f]:null});
-    if(o.usd_per_eur)MK[r.date]=o})})();
+    o.br={};F.forEach(f=>{if(r[f]!=null){last[f]=r[f];lastD[f]=t}o[f]=last[f]!=null&&t-lastD[f]<=4*DAY?last[f]:null;if(r[f]==null&&o[f]!=null)o.br[f]=1});
+    if(o.usd_per_eur)MK[r.date]=o});
+  // Werte nach dem letzten echten Wert (EIA liefert erst eine Woche später) gelten nur für Rechnungen,
+  // nicht für das Vergleichsdiagramm; einzelne Lücken dazwischen (Feiertage) gelten als überbrückt
+  const lastReal={};rows.forEach(r=>F.forEach(f=>{if(r[f]!=null)lastReal[f]=r.date}));
+  Object.values(MK).forEach(o=>{o.tail={};F.forEach(f=>{if(!lastReal[f]||o.date>lastReal[f])o.tail[f]=1})});
+  MK_LAST=lastReal})();
 const mkDates=Object.keys(MK).sort();
 function mkAt(t){const key=dayKey(t);let best=null;for(const d of mkDates){if(d<=key)best=MK[d];else break}return best}
 const hasMarket=mkDates.length>20;
+// Tag fürs Vergleichsdiagramm: 0 = keine echten Werte, 1 = echt, 2 = überbrückt
+function mkDay(fuel,t){const m=mkAt(t),k=wsKey(fuel);if(!m||m.brent_usd_bbl==null||m[k]==null||m.tail.brent_usd_bbl||m.tail[k])return 0;return m.br.brent_usd_bbl||m.br[k]?2:1}
 const wsKey=fuel=>fuel==="diesel"?"diesel_usd_gal":"gasoline_usd_gal";
 function prodCt(fuel,t){const m=mkAt(t);if(!m||m[wsKey(fuel)]==null)return null;return m[wsKey(fuel)]/3.78541/m.usd_per_eur*100}
 function brentEur(t){const m=mkAt(t);return m&&m.brent_usd_bbl!=null?m.brent_usd_bbl/m.usd_per_eur:null}
@@ -457,9 +464,18 @@ function render(){
   const rel=S.market_meta&&S.market_meta.eia_release;
   $("mk-source").innerHTML=S.demo?"Beispieldaten, keine echten Marktwerte.":
     `Rohöl und Großhandel: Source: U.S. Energy Information Administration${rel?" ("+new Date(rel+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+")":""}. Spot-Preise Europe Brent und New York Harbor, von der EIA bezogen von Refinitiv (LSEG). Wechselkurs: Europäische Zentralbank. Die EIA ergänzt ihre Werte wöchentlich, die letzten Tage fehlen daher meist.`;
-  const mDays=hist.filter(d=>prodCt(fuel,d.t)!=null&&brentEur(d.t)!=null);
+  const mDays=hist.filter(d=>mkDay(fuel,d.t)>0);
   if(!hasMarket||mDays.length<10){
-    $("ch-mk").innerHTML='<p class="small muted">Noch zu wenig Tage mit Preisen und Marktdaten. Das Diagramm erscheint nach etwa zwei Wochen.</p>';
+    const N=10,n=Math.min(mDays.length,N),nb=Math.min(mDays.filter(d=>mkDay(fuel,d.t)===2).length,n);
+    // voraussichtlicher Termin: jede EIA-Lieferung (mittwochs, in der App donnerstags) reicht bis zum Dienstag davor
+    let when="";const lastK=[MK_LAST.brent_usd_bbl,MK_LAST[wsKey(fuel)]].filter(Boolean).sort()[0];
+    if(rel&&lastK&&hist.length){const D=k=>new Date(k+"T12:00:00").getTime();const first=Math.max(hist[0].t,D(lastK)+DAY);
+      for(let w=1;w<=8;w++){const cov=D(rel)+(7*w-1)*DAY,add=Math.max(0,Math.floor((cov-first)/DAY)+1);
+        if(n+add>=N){const show=D(rel)+(7*w+1)*DAY;when=show>now.getTime()?`, voraussichtlich am <b>${new Date(show).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"numeric"})}</b>`:", voraussichtlich mit der nächsten Lieferung der EIA";break}}}
+    const cells=Array.from({length:N},(_,i)=>`<i class="${i<n-nb?"on":i<n?"br":""}"></i>`).join("");
+    $("ch-mk").innerHTML=`<div class="mk-prog"><p class="small muted">Das Diagramm erscheint ab ${N} Tagen mit Preisen und Marktdaten${when}${/\.(<\/b>)?$/.test(when)?"":"."}</p>
+      <div class="bar" role="img" aria-label="${n} von ${N} Tagen${nb?", davon "+nb+" überbrückt":""}">${cells}</div>
+      <div class="sc"><span>${n} von ${N} Tagen${nb?` <span class="br-key"></span> ${nb} überbrückt`:""}</span>${lastK?`<span>Stand EIA: ${new Date(lastK+"T12:00:00").toLocaleDateString("de-DE",{day:"numeric",month:"numeric"})}</span>`:""}</div></div>`;
     $("ch-lag").innerHTML="";["st-lag","st-r","st-rb"].forEach(i=>$(i).textContent="–");$("st-text").textContent="";
   }else{
     const net=d=>d.lo/1.19-taxAt(fuel,d.t)-co2(fuel);
