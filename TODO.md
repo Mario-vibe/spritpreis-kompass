@@ -9,7 +9,7 @@
       - Stand Kabinettsbeschluss 2.12.2026:
         - Der Tankrabatt endet zum 31.12.2026 und wird nicht verlängert. Er wird vom Deckel
           abgelöst („kein Tankrabatt in neuem Gewand“). `rabatt_end` (2027-01-01) passt so.
-        - Die 12-Uhr-Regel bleibt bestehen. Prognose und Hinweise bleiben gültig.
+        - Die 12-Uhr-Regel sollte danach bestehen bleiben. Überholt, siehe unten.
         - Der erste Höchstpreis wird am Montag, 4.1.2027, berechnet und gilt ab Dienstag,
           5.1.2027, 12 Uhr, danach jeweils ab 12 Uhr des Folgetags.
         - Laufzeit bis Ende März 2027, verlängerbar um jeweils bis zu drei Monate bis
@@ -18,11 +18,27 @@
           (Großhandelspreis + Marge + Mehrwertsteuer). Laut Berichten einige Cent niedriger als
           im Entwurf.
         - Autobahntankstellen sind jetzt einbezogen, mit höherer Marge (35 ct laut einer Quelle).
-      - Prüfen: Haben Bundestag und Bundesrat bis 18.12. zugestimmt? Gab es Änderungen?
+      - Stand 9.12.2026 – 12-Uhr-Regel soll fallen: Der Finanzausschuss hat zugestimmt, dass das
+        Kraftstoffpreisanpassungsgesetz zum 1.1.2027 außer Kraft tritt (hängt am Gesetz zum
+        Spritpreisdeckel). Danach dürfen Tankstellen wieder zu jeder Uhrzeit erhöhen. Der
+        Höchstpreis soll weiter jeweils ab 12 Uhr gelten. Laufzeit des Deckels wird uneinheitlich
+        berichtet (bis Ende März mit Verlängerung um bis zu drei Monate oder „Ende April“).
+      - Prüfen: Haben Bundestag und Bundesrat bis 18.12. zugestimmt? Fällt die 12-Uhr-Regel
+        wirklich zum 1.1.2027? Wie lange läuft der Deckel?
+      - Falls die 12-Uhr-Regel fällt, vor dem 1.1.2027 umbauen:
+        1. Prognose: Die Sperre „Preise steigen nur um 12 Uhr, Prognose nie über dem aktuellen
+           Preis“ entfernen.
+        2. Tagesgrenze: Tage laufen in der App von 12 bis 12 Uhr (Tagestief, Rückblick, Profile).
+           Ohne Mittagssprung Kalendertage oder eine andere Grenze prüfen.
+        3. Texte anpassen, z. B. „Bis morgen Mittag ist kaum noch Ersparnis zu erwarten“.
+        4. Übergang: Die Prognose nutzt die letzten 14 Tage und mischt in den ersten zwei
+           Januarwochen altes und neues Muster. Hinweis in der App erwägen.
+        5. Geschlossene Tankstellen: Der graue „zuletzt“-Preis bleibt richtig, ist aber nicht
+           mehr sicher der Höchstpreis beim Öffnen.
       - Klären: Veröffentlicht das Bundeskartellamt den Höchstpreis täglich in abrufbarer Form?
       - Danach entscheiden: Höchstpreis als Linie im Diagramm anzeigen und als Obergrenze in die
-        Prognose einbauen. Das würde den Sprung um 12 Uhr kappen, derzeit Diesel etwa +30 ct auf
-        rund 229 ct. Greenline (Autobahn) wäre ebenfalls gedeckelt, mit höherem Spielraum.
+        Prognose einbauen. Das würde Preisspitzen kappen (derzeit der Sprung um 12 Uhr, Diesel etwa +30 ct auf
+        rund 229 ct). Greenline (Autobahn) wäre ebenfalls gedeckelt, mit höherem Spielraum.
 - [ ] **Prognose nach Wochentag unterscheiden (etwa Mitte Dezember 2026, wenn einige Wochenenden in den
       Daten sind):** Bisher nutzt die Prognose alle Tage gleich. Beobachtet: Am Samstag fiel Diesel
       langsamer (Tiefpunkt erst 19 bis 21 Uhr statt 17 bis 18 Uhr), am Sonntagvormittag gab es weitere
