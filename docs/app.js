@@ -116,16 +116,17 @@ if(!fuels.some(f=>DATA[f].series.length)){$("v-head").textContent="Noch keine Pr
 const q=(arr,p)=>{const a=[...arr].sort((x,y)=>x-y);const i=(a.length-1)*p;const lo=Math.floor(i);return a[lo]+(a[Math.ceil(i)]-a[lo])*(i-lo)};
 function profiles(F){
   const ks=Object.keys(F.byK).map(Number).filter(k=>k<0&&F.isFull(F.byK[k])).sort((a,b)=>a-b).slice(-14);
-  // Bezugspunkt ist die Tagesspitze, weil manche Tankstellen erst ein paar Minuten nach 12 Uhr erhöhen
-  return ks.map(k=>{const arr=[];const a=F.byK[k];const top=Math.max(...a.map(p=>p.best));a.forEach(p=>{arr[Math.round(p.m/STEP)]=p.best-top});
-    for(let i=1;i<arr.length;i++)if(arr[i]==null)arr[i]=arr[i-1];return arr});
+  // Bezugspunkt ist der Preis am Ende des Preistags (kurz vor 12 Uhr). Die Tagesspitze taugt nicht:
+  // Erhöht eine Tankstelle mittags nicht (so famila Kaltenkirchen am 10.12.2026), fehlt die Spitze ganz.
+  return ks.map(k=>{const arr=[];const a=F.byK[k];a.forEach(p=>{arr[Math.round(p.m/STEP)]=p.best});
+    for(let i=1;i<arr.length;i++)if(arr[i]==null)arr[i]=arr[i-1];
+    const end=arr[arr.length-1];const rel=arr.map(v=>v-end);rel.abs=arr;return rel});
 }
 function forecast(F){
   const P=profiles(F);if(!F.series.length)return null;
   const last=F.series[F.series.length-1];const at=(p,i)=>p[Math.min(i,p.length-1)];
   const dToday=F.daily[F.daily.length-1];
-  const peak1=(dToday?dToday.hi:last.best)+marketShift(F.fuel,1)+1.19*(taxAt(F.fuel,cycStart(1))-taxAt(F.fuel,cycStart(0)));
-  const pts=[];
+  const pts=[];let peak1=null;
   if(P.length>=3){
     const sNow=Math.round(last.m/STEP);
     for(let i=sNow+1;i<288;i++){const d=P.map(p=>at(p,i)-at(p,sNow));
@@ -133,9 +134,13 @@ function forecast(F){
       pts.push({t:STARTS[NCYC]+i*STEP*MIN,y:Math.min(last.best,last.best+q(d,.5)),lo:last.best+q(d,.1),hi:Math.min(last.best,last.best+q(d,.9))})}
     // Um 12:00:00 haben meist noch nicht alle Tankstellen erhöht: bis zur üblichen Erhöhung gilt der bisherige Preis weiter
     const lastFc=pts.length?pts[pts.length-1]:{y:last.best,lo:last.best,hi:last.best};
-    let rise=0;while(rise<24&&q(P.map(p=>at(p,rise)),.5)<-2)rise++;
+    // Morgen: übliches Profil ab dem erwarteten Preis am Ende von morgen
+    // (= heutiges Ende laut Prognose, verschoben um Großhandel und Steueränderungen)
+    const base1=lastFc.y+marketShift(F.fuel,1)+1.19*(taxAt(F.fuel,cycStart(1))-taxAt(F.fuel,cycStart(0)));
+    const peakH=q(P.map(p=>Math.max(...p)),.5);peak1=base1+peakH;
+    let rise=0;while(rise<24&&q(P.map(p=>at(p,rise)),.5)<peakH/2)rise++;
     for(let i=0;i<=sNow+12&&i<288;i++){const d=P.map(p=>at(p,i));
-      pts.push(i<rise?{t:cycStart(1)+i*STEP*MIN,y:lastFc.y,lo:lastFc.lo,hi:lastFc.hi}:{t:cycStart(1)+i*STEP*MIN,y:peak1+q(d,.5),lo:peak1+q(d,.1)-1.5,hi:peak1+q(d,.9)+1.5})}
+      pts.push(i<rise?{t:cycStart(1)+i*STEP*MIN,y:lastFc.y,lo:lastFc.lo,hi:lastFc.hi}:{t:cycStart(1)+i*STEP*MIN,y:base1+q(d,.5),lo:base1+q(d,.1)-1.5,hi:base1+q(d,.9)+1.5})}
   }
   const full=F.daily.filter(d=>d.lo!=null);
   const lowNow=full.length?full[full.length-1].lo:last.best;
@@ -265,7 +270,7 @@ function verdict(F,fc){
   const minsToNoon=(nextNoon-now.getTime())/MIN;const save=minP?cur-minP.y:0;
   let c,state,head,sub;
   if(minsToNoon<=90){c="good";state="Jetzt tanken";head="Jetzt ist der günstigste Zeitpunkt des Tages";
-    sub="Um 12 Uhr dürfen die Tankstellen wieder erhöhen."+(fc&&fc.P.length>=3?` Erwartet wird danach ein Preis um ${eur(fc.peak1)} €.`:"")}
+    sub="Um 12 Uhr dürfen die Tankstellen wieder erhöhen."+(fc&&fc.peak1!=null?` Erwartet wird danach ein Preis um ${eur(fc.peak1)} €.`:"")}
   else if(!minP){c="warn";state="Noch zu wenig Verlauf";head="Für eine Prognose fehlen noch einige Tage Daten";
     sub="Faustregel bis dahin: kurz vor 12 Uhr ist es meist am günstigsten, kurz nach 12 Uhr am teuersten."}
   else if(save>=3){c="warn";state="Besser warten";head=`Ab etwa ${hm(minP.t)} Uhr voraussichtlich ${de(save,0)} Cent günstiger`;
@@ -437,8 +442,9 @@ function render(){
   // Tagesprofil
   const prof=k=>(F.byK[k]||[]).map(p=>[p.m,p.best]);
   const avgDay=[];const P=fc?fc.P:[];
-  if(P.length>=3&&F.daily.length){const ref=F.daily[F.daily.length-1].hi;const n=Math.max(...P.map(p=>p.length));
-    for(let i=0;i<n;i++)avgDay.push([i*STEP,ref+P.reduce((a,p)=>a+p[Math.min(i,p.length-1)],0)/P.length])}
+  // Ø 14 Tage: echter Durchschnittspreis je Uhrzeit, ohne Verschiebung
+  if(P.length>=3){const n=Math.max(...P.map(p=>p.length));
+    for(let i=0;i<n;i++)avgDay.push([i*STEP,P.reduce((a,p)=>a+p.abs[Math.min(i,p.length-1)],0)/P.length])}
   const hTicks=[0,180,360,540,720,900,1080,1260,1440].map(m=>({v:m,label:((12+m/60)%24)+" Uhr"}));
   lineChart($("ch-day"),{x:[0,1440],aria:"Tagesprofil heute, gestern und Durchschnitt",stepTip:true,
     series:[{name:"Ø 14 Tage",color:"var(--s3)",pts:avgDay},{name:"gestern",color:"var(--s2)",pts:prof(-1),step:true},{name:"heute",color:"var(--s1)",pts:prof(0),step:true,end:true}],tipReverse:true,
