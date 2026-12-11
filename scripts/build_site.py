@@ -2,6 +2,8 @@
 import csv
 import json
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from common import DATA, DOCS, load_config, read_events
 
@@ -19,6 +21,21 @@ def read_csv(path):
     return out
 
 
+def ausklammern(items, sperren):
+    """Blendet als fehlerhaft markierte Zeiträume aus (Rohdaten bleiben unverändert).
+
+    Im Zeitraum gilt die Tankstelle als ohne Preis; danach gilt wieder der zuletzt gemeldete Preis.
+    """
+    for von, bis in sperren:
+        nach = [p for t, p in items if t <= bis][-1:] if items else []
+        items = [e for e in items if not von <= e[0] < bis] + [(von, None)]
+        # nur nötig, wenn nicht ohnehin kurz danach eine neue Meldung kommt
+        if nach and not any(bis <= t < bis + 900 for t, _ in items):
+            items.append((bis, nach[0]))
+        items.sort(key=lambda e: e[0])
+    return items
+
+
 def main():
     cfg = load_config()
     if not cfg["stations"]:
@@ -29,11 +46,17 @@ def main():
     generated = json.loads(last.read_text())["ts"] if last.exists() else int(time.time())
     cutoff = generated - (days + 3) * 86400
     ev = read_events()
+    tz = ZoneInfo("Europe/Berlin")
+    ts = lambda x: int(datetime.fromisoformat(x).replace(tzinfo=tz).timestamp())
+    sperren = {}
+    for a in cfg.get("ausgeklammert", []):
+        for fuel in a.get("fuels", cfg["fuels"]):
+            sperren.setdefault((a["station"], fuel), []).append((ts(a["von"]), ts(a["bis"])))
     events = {}
     for s in cfg["stations"]:
         per = {}
         for fuel in cfg["fuels"]:
-            items = ev.get((s["id"], fuel), [])
+            items = ausklammern(ev.get((s["id"], fuel), []), sperren.get((s["id"], fuel), []))
             before = [e for e in items if e[0] < cutoff][-1:]  # Startwert am Rand
             per[fuel] = [[t, p] for t, p in before + [e for e in items if e[0] >= cutoff]]
         events[s["id"]] = per

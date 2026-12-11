@@ -339,5 +339,18 @@
       "bg": "#5b6b6d",
       "fg": "#ffffff"
     }
-  }
+  },
+  "ausgeklammert": [
+    {
+      "station": "005056ba-7cb6-1ed2-bceb-5fa30d83cd1b",
+      "name": "famila Kaltenkirchen",
+      "fuels": [
+        "diesel",
+        "e10"
+      ],
+      "von": "2026-12-10T12:00",
+      "bis": "2026-12-10T20:20",
+      "grund": "vermutlich fehlerhafte Meldungen: keine Erhöhung um 12 Uhr, dafür abends verbotene Erhöhungen um 1 ct"
+    }
+  ]
 }
