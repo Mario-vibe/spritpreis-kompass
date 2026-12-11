@@ -23,9 +23,16 @@
         Spritpreisdeckel). Danach dürfen Tankstellen wieder zu jeder Uhrzeit erhöhen. Der
         Höchstpreis soll weiter jeweils ab 12 Uhr gelten. Laufzeit des Deckels wird uneinheitlich
         berichtet (bis Ende März mit Verlängerung um bis zu drei Monate oder „Ende April“).
-      - Prüfen: Haben Bundestag und Bundesrat bis 18.12. zugestimmt? Fällt die 12-Uhr-Regel
-        wirklich zum 1.1.2027? Wie lange läuft der Deckel?
-      - Falls die 12-Uhr-Regel fällt, vor dem 1.1.2027 umbauen:
+      - Stand 11.12.2026 – Bundestag hat beschlossen (Union und SPD dafür; Linke, AfD, Grüne
+        dagegen): Die 12-Uhr-Regel tritt zum 1.1.2027 außer Kraft. Die Bundesregierung darf per
+        Verordnung einen Höchstpreis festlegen; die Markttransparenzstelle berechnet ihn täglich
+        (Einkaufspreis + Marge + Steuern) und überwacht ihn, Bußgeld bis 100.000 €. Konkrete
+        Höchstpreise stehen noch nicht fest. Laut einem Bericht muss das Kabinett die Verordnung
+        wegen der Änderungen im Bundestag neu beschließen. Laufzeit uneinheitlich (drei Monate mit
+        Verlängerung oder vier Monate), Start teils mit 6. statt 5. Januar angegeben.
+      - Prüfen nach dem 18.12.: Hat der Bundesrat zugestimmt? Neuer Kabinettsbeschluss? Start,
+        Laufzeit und Höhe des Deckels?
+      - Falls der Bundesrat zustimmt, gleich danach und vor dem 1.1.2027 umbauen:
         1. Prognose: Die Sperre „Preise steigen nur um 12 Uhr, Prognose nie über dem aktuellen
            Preis“ entfernen.
         2. Tagesgrenze: Tage laufen in der App von 12 bis 12 Uhr (Tagestief, Rückblick, Profile).
