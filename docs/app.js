@@ -694,10 +694,15 @@ async function checkUpdate(){
   }catch(e){}
   checking=false;
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
-window.addEventListener("pageshow",e=>{if(e.persisted)checkUpdate()});
+// Beim Öffnen und nach jeder Aktualisierung oben beginnen (der Browser stellt sonst die letzte Position wieder her)
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+let hiddenAt=0;const toTop=()=>window.scrollTo(0,0);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){hiddenAt=Date.now();return}
+  // App wieder geöffnet nach mehr als 5 Minuten im Hintergrund: ebenfalls nach oben
+  if(hiddenAt&&Date.now()-hiddenAt>5*60000)toTop();checkUpdate()});
+window.addEventListener("pageshow",e=>{toTop();if(e.persisted)checkUpdate()});
 setInterval(()=>{if(document.visibilityState==="visible")checkUpdate()},120000);
 $("reload").addEventListener("click",()=>{const b=$("reload");b.disabled=true;b.textContent="Lädt …";location.reload()});
-render();
+render();toTop();
 checkVersion();
 })();
