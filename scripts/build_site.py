@@ -78,6 +78,7 @@ def main():
         "fuels": cfg["fuels"],
         "stations": stations,
         "tax": cfg["tax"],
+        "rules": cfg.get("regeln", {}),
         "events": events,
         "market": market,
         "market_meta": market_meta,

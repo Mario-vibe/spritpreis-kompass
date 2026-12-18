@@ -268,7 +268,7 @@ footer{font-size:.8rem;color:var(--ink-3)}
 
   <section class="panel">
       <div class="panel-head"><h2>Heute, gestern und der übliche Tag</h2></div>
-      <p class="small muted" style="margin-bottom:8px">Ein Preistag beginnt um 12 Uhr mit der einzigen erlaubten Erhöhung und fällt dann bis zum nächsten Mittag.</p>
+      <p class="small muted" style="margin-bottom:8px" id="day-sub">Ein Preistag beginnt um 12 Uhr mit der einzigen erlaubten Erhöhung und fällt dann bis zum nächsten Mittag.</p>
       <div class="chart" id="ch-day"></div>
       <div class="legend">
         <span><i class="sw" style="background:var(--s1)"></i>heute</span>
@@ -292,7 +292,7 @@ footer{font-size:.8rem;color:var(--ink-3)}
   <section class="panel">
     <div class="panel-head">
       <h2>Rückblick und Ausblick</h2>
-      <span class="small muted">Spanne zwischen Tageshoch (12 Uhr) und Tagestief der günstigsten Tankstelle</span>
+      <span class="small muted">Spanne zwischen Tageshoch und Tagestief der günstigsten Tankstelle</span>
     </div>
     <div class="chart" id="ch-long"></div>
     <div class="legend">
@@ -337,7 +337,7 @@ footer{font-size:.8rem;color:var(--ink-3)}
       <div class="hcard">
         <span class="eyebrow">Minuten bis Stunden</span>
         <div class="meter" aria-label="Verlässlichkeit hoch"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-        <p><b>Tagesmuster aus der eigenen Datenbank.</b> Seit der 12-Uhr-Regel folgt fast jeder Tag derselben Treppe: Sprung um 12 Uhr, Senkungen am Nachmittag und Abend, Tiefpunkt kurz vor Mittag. Die Prognose nutzt den Verlauf der letzten 14 Tage.</p>
+        <p><b>Tagesmuster aus der eigenen Datenbank.</b> Unter der 12-Uhr-Regel (bis Ende 2026) folgte fast jeder Tag derselben Treppe: Sprung um 12 Uhr, Senkungen am Nachmittag und Abend, Tiefpunkt kurz vor Mittag. Seit dem 1. Januar 2027 dürfen Tankstellen wieder jederzeit erhöhen. Die Prognose nutzt den Verlauf der letzten 14 Tage, nach dem Jahreswechsel nur noch Tage aus 2027, sobald es mindestens drei sind.</p>
       </div>
       <div class="hcard">
         <span class="eyebrow">1 bis 7 Tage</span>

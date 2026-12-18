@@ -5,47 +5,24 @@
       (Fahrzeugschein Feld D.2/D.3 und B). Eintragen in `config.json` unter `vehicles` → Mama.
 - [x] **Tankgröße Bulli:** 80 l. **Tankgröße Opel:** 48 l. Für „voll“ werden 90 % angenommen.
 - [x] **Tankmenge Opel:** 30 l (Tankliste: Durchschnitt 27 l, höchstens etwa 45 l).
-- [ ] **Spritpreisdeckel prüfen (nach dem 18.12.2026):**
-      - Stand Kabinettsbeschluss 2.12.2026:
-        - Der Tankrabatt endet zum 31.12.2026 und wird nicht verlängert. Er wird vom Deckel
-          abgelöst („kein Tankrabatt in neuem Gewand“). `rabatt_end` (2027-01-01) passt so.
-        - Die 12-Uhr-Regel sollte danach bestehen bleiben. Überholt, siehe unten.
-        - Der erste Höchstpreis wird am Montag, 4.1.2027, berechnet und gilt ab Dienstag,
-          5.1.2027, 12 Uhr, danach jeweils ab 12 Uhr des Folgetags.
-        - Laufzeit bis Ende März 2027, verlängerbar um jeweils bis zu drei Monate bis
-          höchstens Ende 2027.
-        - Die Markttransparenzstelle setzt ihn Montag bis Freitag für E5, E10 und Diesel fest
-          (Großhandelspreis + Marge + Mehrwertsteuer). Laut Berichten einige Cent niedriger als
-          im Entwurf.
-        - Autobahntankstellen sind jetzt einbezogen, mit höherer Marge (35 ct laut einer Quelle).
-      - Stand 9.12.2026 – 12-Uhr-Regel soll fallen: Der Finanzausschuss hat zugestimmt, dass das
-        Kraftstoffpreisanpassungsgesetz zum 1.1.2027 außer Kraft tritt (hängt am Gesetz zum
-        Spritpreisdeckel). Danach dürfen Tankstellen wieder zu jeder Uhrzeit erhöhen. Der
-        Höchstpreis soll weiter jeweils ab 12 Uhr gelten. Laufzeit des Deckels wird uneinheitlich
-        berichtet (bis Ende März mit Verlängerung um bis zu drei Monate oder „Ende April“).
-      - Stand 11.12.2026 – Bundestag hat beschlossen (Union und SPD dafür; Linke, AfD, Grüne
-        dagegen): Die 12-Uhr-Regel tritt zum 1.1.2027 außer Kraft. Die Bundesregierung darf per
-        Verordnung einen Höchstpreis festlegen; die Markttransparenzstelle berechnet ihn täglich
-        (Einkaufspreis + Marge + Steuern) und überwacht ihn, Bußgeld bis 100.000 €. Konkrete
-        Höchstpreise stehen noch nicht fest. Laut einem Bericht muss das Kabinett die Verordnung
-        wegen der Änderungen im Bundestag neu beschließen. Laufzeit uneinheitlich (drei Monate mit
-        Verlängerung oder vier Monate), Start teils mit 6. statt 5. Januar angegeben.
-      - Prüfen nach dem 18.12.: Hat der Bundesrat zugestimmt? Neuer Kabinettsbeschluss? Start,
-        Laufzeit und Höhe des Deckels?
-      - Falls der Bundesrat zustimmt, gleich danach und vor dem 1.1.2027 umbauen:
-        1. Prognose: Die Sperre „Preise steigen nur um 12 Uhr, Prognose nie über dem aktuellen
-           Preis“ entfernen.
-        2. Tagesgrenze: Tage laufen in der App von 12 bis 12 Uhr (Tagestief, Rückblick, Profile).
-           Ohne Mittagssprung Kalendertage oder eine andere Grenze prüfen.
-        3. Texte anpassen, z. B. „Bis morgen Mittag ist kaum noch Ersparnis zu erwarten“.
-        4. Übergang: Die Prognose nutzt die letzten 14 Tage und mischt in den ersten zwei
-           Januarwochen altes und neues Muster. Hinweis in der App erwägen.
-        5. Geschlossene Tankstellen: Der graue „zuletzt“-Preis bleibt richtig, ist aber nicht
-           mehr sicher der Höchstpreis beim Öffnen.
-      - Klären: Veröffentlicht das Bundeskartellamt den Höchstpreis täglich in abrufbarer Form?
-      - Danach entscheiden: Höchstpreis als Linie im Diagramm anzeigen und als Obergrenze in die
-        Prognose einbauen. Das würde Preisspitzen kappen (derzeit der Sprung um 12 Uhr, Diesel etwa +30 ct auf
-        rund 229 ct). Greenline (Autobahn) wäre ebenfalls gedeckelt, mit höherem Spielraum.
+- [x] **12-Uhr-Regel und Spritpreisbremse beschlossen (Bundesrat 18.12.2026):** Die 12-Uhr-Regel
+      entfällt zum 1.1.2027. Spritpreisbremse: Die Markttransparenzstelle berechnet Montag bis
+      Freitag Höchstpreise für E5, E10 und Diesel (Großhandel aus der 2. bis 4. teuersten von elf
+      Tanklagerregionen, 7 Tage; Marge E5 15,3 ct, E10 12,2 ct, Diesel 16,1 ct; plus Steuern), gültig
+      jeweils ab 12 Uhr des Folgetags, Freitagswert bis Montag. Erste Veröffentlichung 5.1., gültig ab
+      6.1.2027 12 Uhr, zunächst bis Ende April 2027, verlängerbar bis Ende 2027. Autobahn +35 ct.
+      Länder dürfen regional abweichen. Bußgeld bis 100.000 €. Tankrabatt endet zum 31.12.2026.
+      In der App umgesetzt (18.12.2026, Daten in `config.json` unter `regeln`):
+      - Prognose: ab 1.1. keine Sperre „nie über dem aktuellen Preis“ mehr; nur noch Tage ab 2027,
+        sobald es mindestens drei sind, bis dahin Hinweis „unsicher“.
+      - Texte (Empfehlung, Uhr, Tagesprofil, Mama, Methodik) und Hinweiskasten je nach Datum.
+      - Tagesgrenze bleibt 12 bis 12 Uhr, weil der Höchstpreis jeweils ab 12 Uhr gilt.
+- [ ] **Höchstpreise in die App holen (ab 5.1.2027):** Prüfen, wo und in welcher Form die
+      Markttransparenzstelle die Höchstpreise veröffentlicht (Bundeskartellamt, evtl. über
+      Tankerkönig). Dann als Linie in die Diagramme und als Obergrenze in die Prognose. Prüfen, ob die
+      Laufzeit verlängert wird (`deckel_ende` in `config.json`).
+- [ ] **Neues Tagesmuster ansehen (ab etwa Mitte Januar 2027):** Wie verlaufen die Preise ohne
+      12-Uhr-Regel und mit Höchstpreis? Texte und Faustregeln in der App danach anpassen.
 - [ ] **Prognose nach Wochentag unterscheiden (etwa Mitte Dezember 2026, wenn einige Wochenenden in den
       Daten sind):** Bisher nutzt die Prognose alle Tage gleich. Beobachtet: Am Samstag fiel Diesel
       langsamer (Tiefpunkt erst 19 bis 21 Uhr statt 17 bis 18 Uhr), am Sonntagvormittag gab es weitere

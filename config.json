@@ -352,5 +352,11 @@
       "bis": "2026-12-10T20:20",
       "grund": "vermutlich fehlerhafte Meldungen: keine Erhöhung um 12 Uhr, dafür abends verbotene Erhöhungen um 1 ct"
     }
-  ]
+  ],
+  "regeln": {
+    "regel12_ende": "2027-01-01",
+    "deckel_start": "2027-01-06",
+    "deckel_ende": "2027-05-01",
+    "hinweis": "12-Uhr-Regel entfällt zum 1.1.2027 (Bundesrat 18.12.2026). Spritpreisbremse: erste Höchstpreise am 5.1. veröffentlicht, gültig ab 6.1.2027 12 Uhr, zunächst bis Ende April 2027."
+  }
 }

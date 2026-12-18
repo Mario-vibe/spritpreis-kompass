@@ -35,6 +35,10 @@ const cyc0=noon.getTime();
 function cycStart(k){const d=new Date(cyc0);d.setDate(d.getDate()+k);return d.getTime()}
 const TAX=S.tax, RS=new Date(TAX.rabatt_start+"T00:00:00").getTime(), RE=new Date(TAX.rabatt_end+"T00:00:00").getTime();
 const inRabatt=t=>t>=RS&&t<RE;
+// Regeln ab 2027: 12-Uhr-Regel entfällt, danach Spritpreisbremse (Höchstpreis, gilt jeweils ab 12 Uhr)
+const RU=S.rules||{},dayAt=(d,h)=>d?new Date(d+"T"+h).getTime():Infinity;
+const R12E=dayAt(RU.regel12_ende,"00:00:00"),DKS=dayAt(RU.deckel_start,"12:00:00"),DKE=dayAt(RU.deckel_ende,"00:00:00");
+const rule12=t=>t<R12E,deckel=t=>t>=DKS&&t<DKE;
 const taxAt=(fuel,t)=>(TAX.energy_tax_ct[fuel]||0)-(inRabatt(t)?TAX.cut_ct:0);
 const co2=fuel=>TAX.co2_ct[fuel]||0;
 
@@ -115,12 +119,17 @@ if(!fuels.some(f=>DATA[f].series.length)){$("v-head").textContent="Noch keine Pr
 /* ---------- Prognose ---------- */
 const q=(arr,p)=>{const a=[...arr].sort((x,y)=>x-y);const i=(a.length-1)*p;const lo=Math.floor(i);return a[lo]+(a[Math.ceil(i)]-a[lo])*(i-lo)};
 function profiles(F){
-  const ks=Object.keys(F.byK).map(Number).filter(k=>k<0&&F.isFull(F.byK[k])).sort((a,b)=>a-b).slice(-14);
+  let ks=Object.keys(F.byK).map(Number).filter(k=>k<0&&F.isFull(F.byK[k])).sort((a,b)=>a-b);
+  // Nach dem Ende der 12-Uhr-Regel nur noch Tage danach, sobald es mindestens drei sind
+  let old=false;
+  if(!rule12(now.getTime())){const nw=ks.filter(k=>cycStart(k)>=R12E);if(nw.length>=3)ks=nw;else old=true}
+  ks=ks.slice(-14);
   // Bezugspunkt ist der Preis am Ende des Preistags (kurz vor 12 Uhr). Die Tagesspitze taugt nicht:
   // Erhöht eine Tankstelle mittags nicht (so famila Kaltenkirchen am 10.12.2026), fehlt die Spitze ganz.
-  return ks.map(k=>{const arr=[];const a=F.byK[k];a.forEach(p=>{arr[Math.round(p.m/STEP)]=p.best});
+  const P=ks.map(k=>{const arr=[];const a=F.byK[k];a.forEach(p=>{arr[Math.round(p.m/STEP)]=p.best});
     for(let i=1;i<arr.length;i++)if(arr[i]==null)arr[i]=arr[i-1];
     const end=arr[arr.length-1];const rel=arr.map(v=>v-end);rel.abs=arr;return rel});
+  P.old=old;return P;
 }
 function forecast(F){
   const P=profiles(F);if(!F.series.length)return null;
@@ -130,8 +139,9 @@ function forecast(F){
   if(P.length>=3){
     const sNow=Math.round(last.m/STEP);
     for(let i=sNow+1;i<288;i++){const d=P.map(p=>at(p,i)-at(p,sNow));
-      // Preise dürfen außer um 12 Uhr nicht steigen, Prognose daher nie über dem aktuellen Preis
-      pts.push({t:STARTS[NCYC]+i*STEP*MIN,y:Math.min(last.best,last.best+q(d,.5)),lo:last.best+q(d,.1),hi:Math.min(last.best,last.best+q(d,.9))})}
+      // Bis Ende 2026 durften Preise nur um 12 Uhr steigen, die Prognose lag daher bis dahin nie über dem aktuellen Preis
+      const t=STARTS[NCYC]+i*STEP*MIN,cap=rule12(t)?last.best:Infinity;
+      pts.push({t,y:Math.min(cap,last.best+q(d,.5)),lo:last.best+q(d,.1),hi:Math.min(cap,last.best+q(d,.9))})}
     // Um 12:00:00 haben meist noch nicht alle Tankstellen erhöht: bis zur üblichen Erhöhung gilt der bisherige Preis weiter
     const lastFc=pts.length?pts[pts.length-1]:{y:last.best,lo:last.best,hi:last.best};
     // Morgen: übliches Profil ab dem erwarteten Preis am Ende von morgen
@@ -269,14 +279,15 @@ function verdict(F,fc){
   const minP=before.length?before.reduce((a,p)=>p.y<a.y?p:a):null;
   const minsToNoon=(nextNoon-now.getTime())/MIN;const save=minP?cur-minP.y:0;
   let c,state,head,sub;
-  if(minsToNoon<=90){c="good";state="Jetzt tanken";head="Jetzt ist der günstigste Zeitpunkt des Tages";
+  const r12=rule12(nextNoon-MIN),unsure=fc&&fc.P&&fc.P.old?" Seit dem 1. Januar gilt die 12-Uhr-Regel nicht mehr. Die verwendeten Tage stammen noch aus der Zeit davor, die Prognose ist deshalb unsicher.":"";
+  if(r12&&minsToNoon<=90){c="good";state="Jetzt tanken";head="Jetzt ist der günstigste Zeitpunkt des Tages";
     sub="Um 12 Uhr dürfen die Tankstellen wieder erhöhen."+(fc&&fc.peak1!=null?` Erwartet wird danach ein Preis um ${eur(fc.peak1)} €.`:"")}
   else if(!minP){c="warn";state="Noch zu wenig Verlauf";head="Für eine Prognose fehlen noch einige Tage Daten";
-    sub="Faustregel bis dahin: kurz vor 12 Uhr ist es meist am günstigsten, kurz nach 12 Uhr am teuersten."}
+    sub=r12?"Faustregel bis dahin: kurz vor 12 Uhr ist es meist am günstigsten, kurz nach 12 Uhr am teuersten.":"Seit dem 1. Januar dürfen Tankstellen wieder jederzeit erhöhen. Ein neues Tagesmuster muss sich erst zeigen."}
   else if(save>=3){c="warn";state="Besser warten";head=`Ab etwa ${hm(minP.t)} Uhr voraussichtlich ${de(save,0)} Cent günstiger`;
-    sub="Nach der 12-Uhr-Erhöhung fallen die Preise über den Nachmittag und Abend. Der übliche Tiefpunkt liegt kurz vor 12 Uhr."}
+    sub=(r12?"Nach der 12-Uhr-Erhöhung fallen die Preise über den Nachmittag und Abend. Der übliche Tiefpunkt liegt kurz vor 12 Uhr.":unsure?unsure.trim():"Die Prognose beruht auf dem Verlauf der letzten Tage.")}
   else{c="good";state="Jetzt tanken ist in Ordnung";head=`Bis ${new Date(nextNoon).toDateString()===now.toDateString()?"heute":"morgen"} Mittag ist kaum noch Ersparnis zu erwarten`;
-    sub=`Erwartete Ersparnis bis vor 12 Uhr: unter ${de(Math.max(save,0)+0.5,0)} Cent je Liter.`}
+    sub=`Erwartete Ersparnis bis vor 12 Uhr: unter ${de(Math.max(save,0)+0.5,0)} Cent je Liter.`+unsure}
   if(s.nLows>=20&&s.rank<=6)sub+=" Der Preis gehört zu den günstigsten der letzten 30 Tage.";
   return {c,state,head,sub,s};
 }
@@ -322,11 +333,14 @@ function render(){
   const pkm=(x,sc)=>{if(sc.personal){const d=vDist(x,sc.home);return d!=null?de(d,1)+" km ab "+sc.home.name:""}return x.km!=null?de(x.km,1)+" km":""};
   $("p-where").innerHTML=badge(stn[last.bi])+"<span>"+esc([stn[last.bi].name,[stn[last.bi].street,stn[last.bi].place].filter(Boolean).join(", "),pkm(stn[last.bi],F.scope)].filter(Boolean).join(" · "))+"</span>";
   const mtn=Math.max(0,Math.round((cycStart(1)-now.getTime())/MIN));
-  $("p-clock").textContent=`Stand ${hm(now)} Uhr · nächste Erhöhung in ${Math.floor(mtn/60)} h ${mtn%60} min`;
+  const nx=cycStart(1),dur=`${Math.floor(mtn/60)} h ${mtn%60} min`;
+  $("p-clock").textContent=`Stand ${hm(now)} Uhr`+(rule12(nx-MIN)?` · nächste Erhöhung in ${dur}`:deckel(nx)?` · neuer Höchstpreis in ${dur}`:"");
 
   const dLeft=Math.ceil((RE-now.getTime())/DAY);const cutGross=TAX.cut_ct*1.19;
   const rb=$("rabatt");
-  if(inRabatt(now.getTime())){rb.hidden=false;rb.innerHTML=`<div><b>Tankrabatt endet in ${dLeft} Tagen.</b> Ab ${dm(RE)} steigt ${name} voraussichtlich um rund ${de(cutGross,0)} Cent je Liter, weil die Energiesteuer wieder um ${de(TAX.cut_ct,2)} Cent höher ist. Am letzten Tag vor 12 Uhr volltanken lohnt sich daher fast sicher. Steht eine Verlängerung fest, wird das Datum in config.json angepasst.</div>`}
+  if(inRabatt(now.getTime())){rb.hidden=false;rb.innerHTML=`<div><b>Tankrabatt endet in ${dLeft} Tagen.</b> Ab ${dm(RE)} steigt ${name} voraussichtlich um rund ${de(cutGross,0)} Cent je Liter, weil die Energiesteuer wieder um ${de(TAX.cut_ct,2)} Cent höher ist. Am letzten Tag vor 12 Uhr volltanken lohnt sich daher fast sicher. Steht eine Verlängerung fest, wird das Datum in config.json angepasst.${R12E===RE?` Zum ${dm(R12E)} fällt außerdem die 12-Uhr-Regel weg: Tankstellen dürfen dann wieder jederzeit erhöhen.${DKS<Infinity?` Ab ${dm(DKS)}, 12 Uhr, gilt ein Höchstpreis (Spritpreisbremse).`:""}`:""}</div>`}
+  else if(!rule12(now.getTime())&&(fc&&fc.P&&fc.P.old||now.getTime()<DKS+7*DAY)){rb.hidden=false;
+    rb.innerHTML=`<div><b>Neue Regeln seit ${dm(R12E)}</b> Tankstellen dürfen wieder jederzeit erhöhen, die 12-Uhr-Regel gibt es nicht mehr.${DKS<Infinity?(now.getTime()<DKS?` Ab ${dm(DKS)}, 12 Uhr, gilt zusätzlich ein Höchstpreis (Spritpreisbremse), der werktags neu festgelegt wird und jeweils ab 12 Uhr gilt.`:` Seit ${dm(DKS)} gilt zusätzlich ein Höchstpreis (Spritpreisbremse), jeweils ab 12 Uhr.`)+" Die App kennt die Höchstpreise noch nicht.":""}${fc&&fc.P&&fc.P.old?" Die Prognose beruht noch auf Tagen mit 12-Uhr-Regel und ist deshalb unsicher, bis mindestens drei Tage nach dem Jahreswechsel vorliegen.":""}</div>`}
   else rb.hidden=true;
 
   // Tabelle
@@ -366,7 +380,7 @@ function render(){
   const SC=F.scope,kmCell=o=>{const d=SC.km[o.i];return d>=1e9?"":de(d,1)};
   $("tbl").innerHTML=shown.slice().sort((a,b)=>((a.p??1e9)-(b.p??1e9))||(SC.km[a.i]-SC.km[b.i])).map(o=>{
     const addr=`<div class="small muted">${esc([o.x.street,o.x.place].filter(Boolean).join(", "))}${o.x.unterwegs?" · unterwegs":""}</div>`;
-    // geschlossen: letzten Preis grau zeigen; wegen der 12-Uhr-Regel öffnet sie höchstens zu diesem Preis
+    // geschlossen: letzten Preis grau zeigen (solange die 12-Uhr-Regel galt, öffnete sie höchstens zu diesem Preis)
     const lp=o.p==null?lastPrice(o.i):null;
     if(lp)return `<tr class="closed"><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div><div class="nm"><span>${esc(o.x.name)}</span><span class="cl-pill">geschlossen</span></div>${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="p lp" title="letzter Preis vor Schließung, ${hm(new Date(lp.t))} Uhr"><span class="pv">${priceHTML(lp.p)}</span><span class="lp-cap">zuletzt</span></td>${"<td class=\"num muted\">–</td>".repeat(nCols-3)}</tr>`;
     if(o.p==null)return `<tr><td><div class="st calc st-info" tabindex="0" data-st="${o.i}">${badge(o.x)}<div>${esc(o.x.name)}${addr}</div></div></td><td class="num">${kmCell(o)}</td><td class="muted" colspan="${nCols-2}">geschlossen oder kein Preis</td></tr>`;
@@ -440,6 +454,8 @@ function render(){
     minStep:1,yFmt:v=>de(v/100,2),tipFmt:priceTxt,xFmt:t=>new Date(t).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"})+", "+hm(t)+" Uhr"});
 
   // Tagesprofil
+  $("day-sub").textContent=rule12(now.getTime())?"Ein Preistag beginnt um 12 Uhr mit der einzigen erlaubten Erhöhung und fällt dann bis zum nächsten Mittag.":
+    "Ein Preistag läuft von 12 bis 12 Uhr. Bis Ende 2026 durften Tankstellen nur um 12 Uhr erhöhen, seit dem 1. Januar jederzeit"+(DKS<Infinity?", ab dem "+dm(DKS)+" höchstens bis zum Höchstpreis, der jeweils ab 12 Uhr gilt.":".");
   const prof=k=>(F.byK[k]||[]).map(p=>[p.m,p.best]);
   const avgDay=[];const P=fc?fc.P:[];
   // Ø 14 Tage: echter Durchschnittspreis je Uhrzeit, ohne Verschiebung
@@ -523,7 +539,7 @@ function render(){
         tip=` Für dich am sinnvollsten: ${w} für ${priceTxt(pk.o.p)}.${why}`;
         tipHTML=`<br><b>Für Mama am sinnvollsten:</b> ${esc(w)}, ${priceTxt(pk.o.p)}.${esc(why)}`}}
     $("mama-text").innerHTML+=tipHTML;
-    window.__mama=`Hallo Mama, Super E10 kostet gerade ${priceTxt(el.best)} bei ${where}. Das ist ${good?"günstig":"ein normaler Preis"} im Vergleich zum letzten Monat. Am günstigsten ist es meist kurz vor 12 Uhr.`+tip+(inRabatt(now.getTime())&&dLeft<=21?` Vor dem ${dm(RE)} volltanken, danach wird es rund ${de(cutGross,0)} Cent teurer.`:"");
+    window.__mama=`Hallo Mama, Super E10 kostet gerade ${priceTxt(el.best)} bei ${where}. Das ist ${good?"günstig":"ein normaler Preis"} im Vergleich zum letzten Monat.${rule12(now.getTime())?" Am günstigsten ist es meist kurz vor 12 Uhr.":""}`+tip+(inRabatt(now.getTime())&&dLeft<=21?` Vor dem ${dm(RE)} volltanken, danach wird es rund ${de(cutGross,0)} Cent teurer.`:"");
   }
 }
 /* ---------- Info-Fenster mit der Rechnung "lohnt die Fahrt?" ---------- */
