@@ -179,7 +179,13 @@ td.calc:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .who-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .who-h{font-family:var(--f-display);font-size:1.02rem;margin:14px 0 2px}
 .who-svg{display:block;width:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.who-svg rect[data-c]{cursor:pointer}
+#who{position:relative}
+#who-grid{position:relative}
+.who-touch{position:absolute;top:0;touch-action:none;cursor:crosshair}
+.who-lupe{position:absolute;z-index:15;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:9px 8px 5px;pointer-events:none}
+.who-lupe[hidden]{display:none}
+.who-lh{font-size:.8rem;margin:0 4px 6px;line-height:1.35}
+.who-lh i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .who-info{min-height:1.3em;font-size:.82rem;color:var(--ink);margin-top:6px}
 .calc-tip .si-hist{justify-self:start;font-size:.85rem;padding:6px 12px}
 #hist{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
@@ -327,7 +333,8 @@ footer{font-size:.8rem;color:var(--ink-3)}
     <div id="who-strip"></div>
     <h3 class="who-h">Tag für Tag</h3>
     <div id="who-grid"></div>
-    <div class="who-info" id="who-info">Feld antippen für Tankstelle und Preis. Gestrichelt: 12 Uhr.</div>
+    <div class="who-info" id="who-info">Feld antippen oder mit dem Finger darüberstreichen. Gestrichelt: 12 Uhr.</div>
+    <div class="who-lupe" id="who-lupe" hidden></div>
   </section>
 
   <section class="panel">

@@ -698,7 +698,7 @@ function renderWho(F){
   if(!pts.length){$("who-lg").innerHTML="";$("who-strip").innerHTML="";$("who-grid").innerHTML='<p class="small muted">Noch zu wenig Daten.</p>';return}
   const cnt={};pts.forEach(a=>cnt[a.i]=(cnt[a.i]||0)+1);const n=pts.length;
   const pct=v=>de(v/n*100,0)+" %",rest=n-top.reduce((a,i)=>a+(cnt[i]||0),0);
-  $("who-lg").innerHTML=top.map(i=>`<span><i style="background:${col(i)}"></i>${esc(nm(i))} · ${pct(cnt[i]||0)}</span>`).join("")
+  $("who-lg").innerHTML=[...top].sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)).map(i=>`<span><i style="background:${col(i)}"></i>${esc(nm(i))} · ${pct(cnt[i]||0)}</span>`).join("")
     +(rest>0?`<span><i style="background:var(--c0)"></i>andere · ${pct(rest)}</span>`:"")+`<span><i style="border:1px solid var(--line)"></i>alle geschlossen</span>`;
   const W=Math.max(300,$("who-grid").clientWidth||$("who").clientWidth-32),lw=54;
   const axis=(y,cw,per)=>[0,6,12,18,24].map(h=>`<text x="${lw+h*per*cw}" y="${y}" font-size="10" fill="var(--ink-2)" text-anchor="${h===0?"start":h===24?"end":"middle"}">${h} Uhr</text>`).join("");
@@ -719,18 +719,57 @@ function renderWho(F){
     for(let c=0;c<B;c++){const g=G[r][c];if(!g)continue;const w=+Object.entries(g.n).sort((a,b)=>b[1]-a[1])[0][0];
       gv+=`<rect data-c="${r}-${c}" data-i="${w}" data-p="${g.lo}" x="${lw+c*cw}" y="${r*rh+1}" width="${Math.max(1,cw-.6)}" height="${rh-2}" rx="1" fill="${col(w)}"/>`}}
   gv+=`<line x1="${lw+24*cw}" x2="${lw+24*cw}" y1="0" y2="${14*rh}" stroke="var(--ink)" stroke-dasharray="3 3"/>`+axis(14*rh+15,cw,2)+"</svg>";
-  $("who-grid").innerHTML=gv;$("who-grid").dataset.f0=F0;
-  $("who-info").textContent="Feld antippen für Tankstelle und Preis. Gestrichelt: 12 Uhr.";
+  // Fläche zum Streichen nur über den Feldern: daneben (Datum, Uhrzeiten) lässt sich die Seite weiter scrollen
+  $("who-grid").innerHTML=gv+`<div class="who-touch" style="left:${lw/W*100}%;width:${(W-lw)/W*100}%;height:${14*rh/(14*rh+22)*100}%"></div>`;$("who-grid").dataset.f0=F0;
+  whoState={G,F0,lw,cw,rh,col,sel:null};hideLupe();
+  $("who-info").textContent="Feld antippen oder mit dem Finger darüberstreichen. Gestrichelt: 12 Uhr.";
 }
 $("who").addEventListener("click",e=>{
   const b=e.target.closest("button[data-near]");
   if(b){whoNear=b.dataset.near==="1";try{localStorage.setItem("spk-near",whoNear?"1":"0")}catch(x){}renderWho(DATA[fuel]);return}
-  const r=e.target.closest("#who-grid rect[data-c]");if(!r)return;
-  const [row,c]=r.dataset.c.split("-").map(Number),t=+$("who-grid").dataset.f0+row*DAY+c*30*MIN+3*HOUR,d=new Date(t);d.setHours(Math.floor(c/2),c%2*30,0,0);
-  const i=+r.dataset.i,x=S.stations[i];
-  $("who-info").innerHTML=`<b>${dTxt2(d.getTime())}, ${hm(d)}–${hm(new Date(d.getTime()+30*MIN))} Uhr:</b> ${esc(x.name+" "+(x.place||""))}, ab ${priceTxt(+r.dataset.p)}`;
-  $("who-grid").querySelectorAll("rect.sel").forEach(q=>{q.classList.remove("sel");q.removeAttribute("stroke")});r.classList.add("sel");r.setAttribute("stroke","var(--ink)");r.setAttribute("stroke-width","1.5")});
+});
 const dTxt2=t=>new Date(t).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+// Streichen über das Raster: Auswahl wandert mit, darüber eine Lupe mit den Nachbarfeldern
+let whoState=null;
+const winOf=g=>g?+Object.entries(g.n).sort((a,b)=>b[1]-a[1])[0][0]:null;
+const cellTime=(r,c)=>{const d=new Date(whoState.F0+r*DAY+3*HOUR);d.setHours(Math.floor(c/2),c%2*30,0,0);return d.getTime()};
+const cellTxt=(r,c)=>{const g=whoState.G[r]&&whoState.G[r][c],t=cellTime(r,c);const head=`${dTxt2(t)}, ${hm(new Date(t))}–${hm(new Date(t+30*MIN))} Uhr`;
+  if(!g)return {head,body:"alle geschlossen",i:null};const i=winOf(g),x=S.stations[i];return {head,body:`${esc(x.name+" "+(x.place||""))} · ab ${priceTxt(g.lo)}`,i}};
+function whoSelect(r,c){
+  const st=whoState;if(!st)return;if(st.sel&&st.sel[0]===r&&st.sel[1]===c)return;st.sel=[r,c];
+  const svg=$("who-grid").querySelector("svg");let m=svg.querySelector(".who-mark");
+  if(!m){m=document.createElementNS("http://www.w3.org/2000/svg","rect");m.setAttribute("class","who-mark");m.setAttribute("fill","none");m.setAttribute("stroke","var(--ink)");m.setAttribute("stroke-width","1.5");m.setAttribute("rx","1.5");svg.appendChild(m)}
+  m.setAttribute("x",st.lw+c*st.cw-.5);m.setAttribute("y",r*st.rh+.5);m.setAttribute("width",st.cw+.4);m.setAttribute("height",st.rh-1);
+  const t=cellTxt(r,c);$("who-info").innerHTML=`<b>${t.head}:</b> ${t.body}`;
+}
+function showLupe(r,c,px,py){
+  const st=whoState,L=$("who-lupe"),box=$("who").getBoundingClientRect();
+  const cw=38,ch=24,cols=[-3,-2,-1,0,1,2,3],rows=[r-1,r,r+1],lab=38;
+  let sv=`<svg width="${lab+7*cw}" height="${3*ch+16}">`;
+  rows.forEach((rr,ri)=>{if(rr<0||rr>13)return;const d=new Date(st.F0+rr*DAY+3*HOUR);
+    sv+=`<text x="${lab-5}" y="${ri*ch+ch*.66}" font-size="10" text-anchor="end" fill="var(--ink-2)">${wd(d.getTime()).replace(".","")} ${d.getDate()}.</text>`;
+    cols.forEach((k,ci)=>{const cc=c+k;if(cc<0||cc>47)return;const g=st.G[rr][cc],f=g?st.col(winOf(g)):"none";
+      const sel=ri===1&&k===0;
+      sv+=`<rect x="${lab+ci*cw+1}" y="${ri*ch+1}" width="${cw-3}" height="${ch-3}" rx="4" fill="${f}" opacity="${ri===1?1:.5}" stroke="${sel?"var(--ink)":g?"none":"var(--line)"}" stroke-width="${sel?2.5:1}"/>`})});
+  cols.forEach((k,ci)=>{const cc=c+k;if(cc<0||cc>47||k%2)return;sv+=`<text x="${lab+ci*cw+cw/2}" y="${3*ch+12}" font-size="10" text-anchor="middle" fill="var(--ink-2)">${Math.floor(cc/2)}:${cc%2?"30":"00"}</text>`});
+  const t=cellTxt(r,c);
+  L.innerHTML=`<div class="who-lh"><b>${t.head}</b><br>${t.i!=null?`<i style="background:${st.col(t.i)}"></i>`:""}${t.body}</div>`+sv+"</svg>";
+  L.hidden=false;const w=L.offsetWidth,h=L.offsetHeight;
+  const left=Math.min(Math.max(8,px-box.left-w/2),box.width-w-8);let top=py-box.top-h-36;
+  if(py-h-36<8)top=py-box.top+36; // oben kein Platz im Fenster: unter den Finger
+  L.style.left=left+"px";L.style.top=top+"px";
+}
+function hideLupe(){const L=$("who-lupe");if(L)L.hidden=true}
+function whoAt(e){const st=whoState;if(!st)return null;const svg=$("who-grid").querySelector("svg");if(!svg)return null;
+  const b=svg.getBoundingClientRect(),sx=b.width/(svg.viewBox.baseVal.width||b.width);
+  return [Math.floor((e.clientY-b.top)/sx/st.rh),Math.floor(((e.clientX-b.left)/sx-st.lw)/st.cw)]}
+(()=>{const gEl=$("who-grid");let drag=false;
+  const go=(e,lupe)=>{const rc=whoAt(e);if(!rc)return;const r=Math.min(13,Math.max(0,rc[0])),c=Math.min(47,Math.max(0,rc[1]));whoSelect(r,c);if(lupe)showLupe(r,c,e.clientX,e.clientY)};
+  gEl.addEventListener("pointerdown",e=>{if(!whoState||!e.target.closest(".who-touch"))return;drag=true;try{gEl.setPointerCapture(e.pointerId)}catch(x){}whoState.sel=null;go(e,e.pointerType!=="mouse");e.preventDefault()});
+  gEl.addEventListener("pointermove",e=>{if(drag)go(e,e.pointerType!=="mouse");
+    else if(e.pointerType==="mouse"){const rc=whoAt(e);if(rc&&rc[0]>=0&&rc[0]<14&&rc[1]>=0&&rc[1]<48)go(e,false)}});
+  const end=()=>{drag=false;hideLupe()};gEl.addEventListener("pointerup",end);gEl.addEventListener("pointercancel",end);
+})();
 
 /* ---------- Preisverlauf einer Tankstelle ---------- */
 // Zustand bleibt über das automatische Neuladen (neue Preise) hinweg erhalten
@@ -820,7 +859,8 @@ $("mama-copy").addEventListener("click",e=>{const b=e.currentTarget;
   const done=t=>{b.textContent=t;setTimeout(()=>b.textContent="Nachricht kopieren",2500)};
   const fallback=()=>{const t=$("mama-text");t.textContent=window.__mama;const r=document.createRange();r.selectNodeContents(t);const s=getSelection();s.removeAllRanges();s.addRange(r);done("Text markiert, bitte kopieren")};
   if(navigator.clipboard)navigator.clipboard.writeText(window.__mama).then(()=>done("Kopiert"),fallback);else fallback()});
-let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();if(hist)renderHist()},150)});
+// Nur bei geänderter Breite neu zeichnen: am iPhone feuert "resize" auch, wenn beim Scrollen die Leiste ein- und ausfährt
+let rt,lastW=window.innerWidth;window.addEventListener("resize",()=>{if(window.innerWidth===lastW)return;lastW=window.innerWidth;clearTimeout(rt);rt=setTimeout(()=>{render();if(hist)renderHist()},150)});
 /* ---------- Aktualisieren ----------
    Als Web-App auf dem Startbildschirm bleibt die Seite im Hintergrund geöffnet und lädt nicht von selbst neu.
    Deshalb beim Zurückkehren in die App und alle 2 Minuten prüfen, ob neue Daten veröffentlicht wurden. */
