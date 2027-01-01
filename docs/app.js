@@ -706,9 +706,11 @@ function renderWho(F){
   const H=[...Array(24)].map(()=>({}));pts.forEach(a=>{const h=new Date(a.t).getHours();H[h][a.i]=(H[h][a.i]||0)+1});
   const sw=(W-lw)/24;let sv=`<svg class="who-svg" viewBox="0 0 ${W} 44" width="${W}" height="44"><line x1="${lw}" x2="${W}" y1="26.5" y2="26.5" stroke="var(--line)"/><text x="${lw-6}" y="22" font-size="10" fill="var(--ink-2)" text-anchor="end">üblich</text>`;
   const shOf=h=>{const e=Object.values(h);return e.length?Math.max(...e)/e.reduce((a,x)=>a+x,0):0},shMax=Math.max(...H.map(shOf))||1;
-  H.forEach((h,k)=>{const e=Object.entries(h);if(!e.length)return;e.sort((a,b)=>b[1]-a[1]);const w=+e[0][0],sh=e[0][1]/e.reduce((a,x)=>a+x[1],0);
-    const hh=Math.max(4,22*sh/shMax);sv+=`<rect data-c="h${k}" x="${lw+k*sw}" y="${26-hh}" width="${sw-1}" height="${hh}" rx="2" fill="${col(w)}"><title>${k}–${k+1} Uhr: ${esc(nm(w))} (${de(sh*100,0)} %)</title></rect>`});
-  $("who-strip").innerHTML=sv+axis(40,sw,1)+"</svg>";
+  const HS=[];
+  H.forEach((h,k)=>{const e=Object.entries(h);if(!e.length)return;e.sort((a,b)=>b[1]-a[1]);const w=+e[0][0],sh=e[0][1]/e.reduce((a,x)=>a+x[1],0);HS[k]={w,sh};
+    const hh=Math.max(4,22*sh/shMax);sv+=`<rect data-h="${k}" x="${lw+k*sw}" y="${26-hh}" width="${sw-1}" height="${hh}" rx="2" fill="${col(w)}"/>`});
+  $("who-strip").innerHTML=sv+axis(40,sw,1)+"</svg>"+`<div class="who-touch" style="left:${lw/W*100}%;width:${(W-lw)/W*100}%;height:${30/44*100}%"></div>`;
+  whoStrip={HS,lw,sw,W,col,nm,sel:null};$("who-sinfo").textContent="Balken antippen oder darüberstreichen.";
   // Tag für Tag: 14 Tage × 48 halbe Stunden
   const B=48,rh=15,cw=(W-lw)/B,G=[...Array(14)].map(()=>[...Array(B)].map(()=>null));
   pts.forEach(a=>{const d=new Date(a.t),r=Math.round((new Date(a.t).setHours(0,0,0,0)-F0)/DAY);if(r<0||r>13)return;const c=d.getHours()*2+(d.getMinutes()>=30?1:0);
@@ -729,6 +731,18 @@ $("who").addEventListener("click",e=>{
   if(b){whoNear=b.dataset.near==="1";try{localStorage.setItem("spk-near",whoNear?"1":"0")}catch(x){}renderWho(DATA[fuel]);return}
 });
 const dTxt2=t=>new Date(t).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+// Üblicher Tag: Antippen oder Streichen zeigt die Tankstelle der Stunde
+let whoStrip=null;
+(()=>{const el=$("who-strip");let drag=false;
+  const go=e=>{const st=whoStrip;if(!st)return;const svg=el.querySelector("svg"),b=svg.getBoundingClientRect(),sx=b.width/st.W;
+    const k=Math.min(23,Math.max(0,Math.floor(((e.clientX-b.left)/sx-st.lw)/st.sw)));if(st.sel===k)return;st.sel=k;
+    let m=svg.querySelector(".who-mark");if(!m){m=document.createElementNS("http://www.w3.org/2000/svg","rect");m.setAttribute("class","who-mark");m.setAttribute("fill","none");m.setAttribute("stroke","var(--ink)");m.setAttribute("stroke-width","1.5");m.setAttribute("rx","2");svg.appendChild(m)}
+    m.setAttribute("x",st.lw+k*st.sw-1);m.setAttribute("y",2);m.setAttribute("width",st.sw+1);m.setAttribute("height",26);
+    const h=st.HS[k];$("who-sinfo").innerHTML=h?`<b>${k}–${k+1} Uhr:</b> <i class="who-dot" style="background:${st.col(h.w)}"></i>${esc(st.nm(h.w))} · ${de(h.sh*100,0)} % der Zeit am günstigsten`:`<b>${k}–${k+1} Uhr:</b> alle geschlossen`};
+  el.addEventListener("pointerdown",e=>{if(!e.target.closest(".who-touch"))return;drag=true;try{el.setPointerCapture(e.pointerId)}catch(x){}go(e);e.preventDefault()});
+  el.addEventListener("pointermove",e=>{if(drag||e.pointerType==="mouse"&&e.target.closest(".who-touch"))go(e)});
+  const end=()=>{drag=false};el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+})();
 // Streichen über das Raster: Auswahl wandert mit, darüber eine Lupe mit den Nachbarfeldern
 let whoState=null;
 const winOf=g=>g?+Object.entries(g.n).sort((a,b)=>b[1]-a[1])[0][0]:null;

@@ -180,7 +180,9 @@ td.calc:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .who-h{font-family:var(--f-display);font-size:1.02rem;margin:14px 0 2px}
 .who-svg{display:block;width:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #who{position:relative}
-#who-grid{position:relative}
+#who-grid,#who-strip{position:relative}
+#who-grid,#who-strip,#who-lupe{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.who-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .who-touch{position:absolute;top:0;touch-action:none;cursor:crosshair}
 .who-lupe{position:absolute;z-index:15;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:9px 8px 5px;pointer-events:none}
 .who-lupe[hidden]{display:none}
@@ -331,6 +333,7 @@ footer{font-size:.8rem;color:var(--ink-3)}
     <h3 class="who-h">Üblicher Tag</h3>
     <p class="small muted">Häufigste günstigste Tankstelle je Stunde in den letzten 14 Tagen. Je höher der Balken, desto öfter war sie es.</p>
     <div id="who-strip"></div>
+    <div class="who-info" id="who-sinfo"></div>
     <h3 class="who-h">Tag für Tag</h3>
     <div id="who-grid"></div>
     <div class="who-info" id="who-info">Feld antippen oder mit dem Finger darüberstreichen. Gestrichelt: 12 Uhr.</div>
