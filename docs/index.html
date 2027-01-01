@@ -170,6 +170,23 @@ td.calc:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
    und Logo, Schild, Kasten und Text bündig stehen */
 .calc-tip.si .si-head,.calc-tip.si p{padding:0}
 .calc-tip.si .si-pill{margin:0}
+.calc-tip.si{pointer-events:auto}
+.calc-tip .si-hist{justify-self:start;font-size:.85rem;padding:6px 12px}
+#hist{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+#hist[hidden]{display:none}
+.hist-card{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box}
+@media(min-width:700px){#hist{align-items:center}.hist-card{border-radius:18px;max-height:88vh}}
+.hist-top{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.hist-top>div{display:flex;gap:10px;align-items:center;min-width:0}
+.hist-top .ct-title{font-family:var(--f-display);font-size:1.1rem;font-weight:600}
+.hist-top .si-sub{font-size:.78rem;color:var(--ink-2)}
+#hist-x{margin-left:auto;border:0;background:none;color:var(--ink-2);font-size:1.6rem;line-height:1;cursor:pointer;padding:4px 8px}
+.hist-segs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.hist-kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.hist-kp div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.hist-kp b{display:block;font-family:var(--f-display);font-size:1.2rem}
+.hist-kp span{color:var(--ink-2);font-size:.76rem;line-height:1.3}
+.hist-h{font-family:var(--f-display);font-size:1.05rem;margin:18px 0 2px}
 .st-info{cursor:help;border-radius:6px}
 .st-info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tag{font-size:.72rem;font-weight:600;color:var(--accent);margin-left:6px}
@@ -369,6 +386,11 @@ footer{font-size:.8rem;color:var(--ink-3)}
 
   <footer>Preisdaten: Markttransparenzstelle für Kraftstoffe über <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, Lizenz CC BY 4.0. Rohöl und Großhandel: U.S. Energy Information Administration (EIA). Wechselkurs: Europäische Zentralbank. Alle Angaben ohne Gewähr.</footer>
 </div>
+<div id="hist" hidden role="dialog" aria-modal="true" aria-label="Preisverlauf der Tankstelle"><div class="hist-card">
+  <div class="hist-top"><div id="hist-head"></div><button id="hist-x" type="button" aria-label="Schließen">×</button></div>
+  <div class="hist-segs"><div class="seg seg-s" id="hist-fuel"></div><div class="seg seg-s" id="hist-range"></div></div>
+  <div id="hist-body"></div>
+</div></div>
 <script src="app.js"></script>
 </body>
 </html>

@@ -645,13 +645,15 @@ function stationHTML(i){
     +pill
     +(rows?`<div class="ct-box si-box"><div class="ct-head">Öffnungszeiten</div>${rows}</div>`:"")
     +special
+    +`<button class="btn si-hist" type="button" data-hist="${i}">Preisverlauf ansehen</button>`
     +`<p>${x.type==="automat"?"Tankautomat: Bezahlung mit Karte. ":""}Angaben des Betreibers über Tankerkönig, ohne Gewähr. Feiertage sind im Status nicht berücksichtigt.</p>`;
 }
 function showCalc(td){
   let html;const isSt=td.dataset.st!=null;
   if(isSt)html=stationHTML(+td.dataset.st);
   else{let c;try{c=JSON.parse(td.dataset.calc)}catch(e){return}html=calcHTML(c)}
-  if(td!==calcFor)calcAt=Date.now();
+  // Frisch geöffnet kurz nicht anklickbar: geht das Fenster unter dem Finger auf, landet das Loslassen sonst darin
+  if(td!==calcFor){calcAt=Date.now();calcTip.style.pointerEvents="none";setTimeout(()=>{calcTip.style.pointerEvents=""},500)}
   calcTip.innerHTML=html;calcTip.classList.toggle("si",isSt);calcTip.hidden=false;calcFor=td;
   const r=td.getBoundingClientRect(),w=calcTip.offsetWidth,h=calcTip.offsetHeight,vw=document.documentElement.clientWidth;
   const vh=window.innerHeight;
@@ -667,22 +669,87 @@ function showCalc(td){
   }
   calcTip.style.left=(left+window.scrollX)+"px";calcTip.style.top=(top+window.scrollY)+"px";
 }
-function hideCalc(){calcTip.hidden=true;calcFor=null}
+let calcPin=false;
+function hideCalc(){calcTip.hidden=true;calcFor=null;calcPin=false}
 const tblBody=$("tbl");
+/* ---------- Preisverlauf einer Tankstelle ---------- */
+// Zustand bleibt über das automatische Neuladen (neue Preise) hinweg erhalten
+let hist=null;
+const histSave=()=>{try{hist?sessionStorage.setItem("spk-hist",JSON.stringify({id:S.stations[hist.i].id,f:hist.f,r:hist.r})):sessionStorage.removeItem("spk-hist")}catch(e){}};
+function openHist(i,f,r){hist={i,f:f&&DATA[f]?f:fuel,r:r||"7d"};histSave();$("hist").hidden=false;document.body.style.overflow="hidden";renderHist();$("hist-x").focus()}
+function closeHist(){if(!hist)return;hist=null;histSave();$("hist").hidden=true;document.body.style.overflow=""}
+function renderHist(){
+  const {i,f,r}=hist,x=S.stations[i],F=DATA[f],T=now.getTime();
+  $("hist-head").innerHTML=`${badge(x)}<div><div class="ct-title">${esc(x.name)} ${esc(x.place||"")}</div><div class="si-sub">${esc([x.street,x.place].filter(Boolean).join(", "))}</div></div>`;
+  $("hist-fuel").innerHTML=fuels.map(g=>`<button type="button" data-f="${g}" aria-pressed="${g===f}">${FUELNAME[g]}</button>`).join("");
+  $("hist-range").innerHTML=[["24h","24 Std."],["7d","7 Tage"],["28d","4 Wochen"]].map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${k===r}">${l}</button>`).join("");
+  const span={"24h":24*HOUR,"7d":7*DAY,"28d":28*DAY}[r],from=Math.max(T-span,F.series.length?F.series[0].t:T);
+  const pts=F.series.filter(q=>q.t>=from),own=pts.filter(q=>q.st[i]!=null);
+  const body=$("hist-body");
+  if(!own.length){body.innerHTML=`<p class="small muted">Für ${FUELNAME[f]} liegen von dieser Tankstelle im gewählten Zeitraum keine Preise vor.</p>`;return}
+  const nm=esc(x.name),dTxt=t=>new Date(t).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+  let lo=own[0],hi=own[0],sum=0,gap=0,cheap=0;
+  own.forEach(q=>{const v=q.st[i];if(v<lo.st[i])lo=q;if(v>hi.st[i])hi=q;sum+=v;gap+=v-q.best;if(v<=q.best+0.001)cheap++});
+  const n=own.length;
+  body.innerHTML=`<div class="chart" id="hist-c"></div><div class="legend" id="hist-lg"></div>
+  <div class="hist-kp">
+    <div><b>${priceTxt(lo.st[i])}</b><span>Tiefstwert · ${dTxt(lo.t)}, ${hm(new Date(lo.t))} Uhr</span></div>
+    <div><b>${priceTxt(hi.st[i])}</b><span>Höchstwert · ${dTxt(hi.t)}, ${hm(new Date(hi.t))} Uhr</span></div>
+    <div><b>${priceTxt(sum/n)}</b><span>Durchschnitt, solange geöffnet</span></div>
+    <div><b>${gap/n<0.05?"±0":"+"+de(gap/n,1)} ct</b><span>im Schnitt über der günstigsten · ${de(cheap/n*100,0)} % der Zeit selbst die günstigste</span></div>
+  </div>
+  <h3 class="hist-h">Typischer Tag dieser Tankstelle</h3>
+  <p class="small muted">Durchschnittspreis je Uhrzeit in den letzten 14 Tagen. Zeigt, wann die Tankstelle üblicherweise erhöht und senkt.</p>
+  <div class="chart" id="hist-d"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>${nm}</span><span><i class="sw" style="background:var(--ink-3)"></i>günstigste in der Umgebung</span></div>`;
+  const tips={yFmt:v=>de(v/100,2),tipFmt:priceTxt};
+  const ticks=[];
+  if(r==="24h"){const d=new Date(from);d.setMinutes(0,0,0);d.setHours(Math.ceil((d.getHours()+1)/6)*6);for(let t=d.getTime();t<=T;t+=6*HOUR)ticks.push({v:t,label:new Date(t).getHours()+" Uhr"})}
+  else{const d=new Date(from);d.setHours(0,0,0,0);d.setDate(d.getDate()+1);const st=r==="7d"?1:7;
+    for(;d.getTime()<=T;d.setDate(d.getDate()+st))ticks.push({v:d.getTime(),label:r==="7d"?wd(d.getTime()):d.getDate()+"."+(d.getMonth()+1)+"."})}
+  if(r==="28d"){
+    // je Preistag (12 bis 12 Uhr): Spanne der Tankstelle und Tagestief der günstigsten
+    const D=new Map();pts.forEach(q=>{let d=D.get(q.k);if(!d){d={k:q.k,lo:Infinity,hi:-Infinity,bl:Infinity};D.set(q.k,d)}
+      if(q.st[i]!=null){d.lo=Math.min(d.lo,q.st[i]);d.hi=Math.max(d.hi,q.st[i])}d.bl=Math.min(d.bl,q.best)});
+    const L=[...D.values()].filter(d=>isFinite(d.lo)).sort((a,b)=>a.k-b.k).map(d=>({...d,t:Math.min(T,cycStart(d.k)+12*HOUR)}));
+    lineChart($("hist-c"),{x:[from,T],aria:"Tagesspanne der Tankstelle, 4 Wochen",series:[{name:"Tageshoch",color:"transparent",hidden:true,pts:L.map(d=>[d.t,d.hi])},{name:"Tagestief",color:"var(--s1)",pts:L.map(d=>[d.t,d.lo])},{name:"Tagestief günstigste",color:"var(--ink-3)",pts:L.map(d=>[d.t,d.bl])}],
+      bands:[{pts:L.map(d=>[d.t,d.lo,d.hi])}],xTicks:ticks,tol:DAY*.6,minStep:5,...tips,xFmt:t=>"Preistag ab "+dTxt(t-12*HOUR)+", 12 Uhr"});
+    $("hist-lg").innerHTML=`<span><i class="sw" style="background:var(--s1)"></i>Tagestief</span><span><i class="sw box" style="background:var(--band)"></i>bis Tageshoch</span><span><i class="sw" style="background:var(--ink-3)"></i>Tagestief günstigste</span>`;
+  }else{
+    lineChart($("hist-c"),{x:[from,T],aria:"Preisverlauf der Tankstelle",stepTip:true,series:[{name:"günstigste",color:"var(--ink-3)",pts:pts.map(q=>[q.t,q.best]),step:true},{name:x.name,color:"var(--s1)",pts:pts.map(q=>[q.t,q.st[i]]),step:true,end:true}],
+      tipReverse:true,xTicks:ticks,tol:10*MIN,minStep:r==="24h"?1:2,...tips,xFmt:t=>dTxt(t)+", "+hm(new Date(t))+" Uhr"});
+    $("hist-lg").innerHTML=`<span><i class="sw" style="background:var(--s1)"></i>${nm}</span><span><i class="sw" style="background:var(--ink-3)"></i>günstigste in der Umgebung</span>`;
+  }
+  // typischer Tag: Durchschnitt je Stunde, letzte 14 Tage
+  const H=[...Array(24)].map(()=>({s:0,n:0,b:0,m:0}));
+  F.series.forEach(q=>{if(q.t<T-14*DAY)return;const h=H[new Date(q.t).getHours()];if(q.st[i]!=null){h.s+=q.st[i];h.n++}h.b+=q.best;h.m++});
+  const a=[],b=[];H.forEach((h,k)=>{a.push([k*60,h.n?h.s/h.n:null]);b.push([k*60,h.m?h.b/h.m:null])});
+  a.push([1440,a[23][1]]);b.push([1440,b[23][1]]);
+  lineChart($("hist-d"),{x:[0,1440],aria:"Typischer Tag der Tankstelle",stepTip:true,series:[{name:"günstigste",color:"var(--ink-3)",pts:b,step:true},{name:x.name,color:"var(--s1)",pts:a,step:true}],
+    tipReverse:true,xTicks:[0,360,720,1080,1440].map(m=>({v:m,label:m/60+" Uhr"})),tol:30,minStep:1,...tips,xFmt:m=>Math.min(23,Math.floor(m/60))+"–"+(Math.min(23,Math.floor(m/60))+1)+" Uhr"});
+}
+$("hist-x").addEventListener("click",closeHist);
+$("hist").addEventListener("click",e=>{if(e.target.id==="hist"){closeHist();return}
+  const bf=e.target.closest("button[data-f]"),br=e.target.closest("button[data-r]");
+  if(bf){hist.f=bf.dataset.f;histSave();renderHist()}else if(br){hist.r=br.dataset.r;histSave();renderHist()}});
+
 // Überfahren gibt es nur mit der Maus; bei Finger oder Stift öffnet und schließt allein das Antippen
 let lastPointer="mouse";
 document.addEventListener("pointerdown",e=>{lastPointer=e.pointerType||"mouse"},true);
 document.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")lastPointer="mouse"},true);
-tblBody.addEventListener("mouseover",e=>{if(lastPointer!=="mouse")return;const td=e.target.closest(".calc");if(!td){if(calcFor)hideCalc();return}if(td!==calcFor)showCalc(td)});
-tblBody.addEventListener("mouseleave",()=>{if(lastPointer==="mouse")hideCalc()});
+tblBody.addEventListener("mouseover",e=>{if(lastPointer!=="mouse"||calcPin)return;const td=e.target.closest(".calc");if(!td){if(calcFor)hideCalc();return}if(td!==calcFor)showCalc(td)});
+tblBody.addEventListener("mouseleave",()=>{if(lastPointer==="mouse"&&!calcPin)hideCalc()});
 tblBody.addEventListener("focusin",e=>{const td=e.target.closest(".calc");if(td)showCalc(td)});
-tblBody.addEventListener("focusout",hideCalc);
+tblBody.addEventListener("focusout",e=>{if(!calcPin&&!calcTip.contains(e.relatedTarget))hideCalc()});
 // Beim Antippen am Handy öffnen Maus- und Fokus-Ereignisse das Fenster schon kurz vor dem Klick.
 // Ein Klick schließt es deshalb nur, wenn es nicht gerade eben (vor weniger als 0,6 s) geöffnet wurde.
 tblBody.addEventListener("click",e=>{const td=e.target.closest(".calc");if(!td)return;
-  if(td===calcFor&&Date.now()-calcAt>600)hideCalc();else showCalc(td);e.stopPropagation()});
+  if(td===calcFor&&Date.now()-calcAt>600)hideCalc();else{showCalc(td);calcPin=td.dataset.st!=null}e.stopPropagation()});
+// Das Fenster kann beim Antippen unter dem Finger aufgehen: ein Klick direkt danach gehört noch zum Antippen
+calcTip.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-hist]");
+  if(b){hideCalc();openHist(+b.dataset.hist)}else if(Date.now()-calcAt>600)hideCalc();else calcPin=true});
 document.addEventListener("click",hideCalc);
-document.addEventListener("keydown",e=>{if(e.key==="Escape")hideCalc()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){hideCalc();closeHist()}});
 window.addEventListener("scroll",()=>{if(calcFor)showCalc(calcFor)},{passive:true});
 $("tbl-all").addEventListener("click",()=>{tblAll=!tblAll;render()});
 $("tbl-hint").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;
@@ -693,7 +760,7 @@ $("mama-copy").addEventListener("click",e=>{const b=e.currentTarget;
   const done=t=>{b.textContent=t;setTimeout(()=>b.textContent="Nachricht kopieren",2500)};
   const fallback=()=>{const t=$("mama-text");t.textContent=window.__mama;const r=document.createRange();r.selectNodeContents(t);const s=getSelection();s.removeAllRanges();s.addRange(r);done("Text markiert, bitte kopieren")};
   if(navigator.clipboard)navigator.clipboard.writeText(window.__mama).then(()=>done("Kopiert"),fallback);else fallback()});
-let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150)});
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{render();if(hist)renderHist()},150)});
 /* ---------- Aktualisieren ----------
    Als Web-App auf dem Startbildschirm bleibt die Seite im Hintergrund geöffnet und lädt nicht von selbst neu.
    Deshalb beim Zurückkehren in die App und alle 2 Minuten prüfen, ob neue Daten veröffentlicht wurden. */
@@ -730,5 +797,6 @@ window.addEventListener("pageshow",e=>{toTop();if(e.persisted)checkUpdate()});
 setInterval(()=>{if(document.visibilityState==="visible")checkUpdate()},120000);
 $("reload").addEventListener("click",()=>{const b=$("reload");b.disabled=true;b.textContent="Lädt …";location.reload()});
 render();toTop();
+try{const h=JSON.parse(sessionStorage.getItem("spk-hist")||"null");const i=h?S.stations.findIndex(x=>x.id===h.id):-1;if(i>=0)openHist(i,h.f,h.r)}catch(e){}
 checkVersion();
 })();
