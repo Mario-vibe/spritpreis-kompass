@@ -476,6 +476,7 @@ function render(){
     series:[{name:"Ø 14 Tage",color:"var(--s3)",pts:avgDay},{name:"gestern",color:"var(--s2)",pts:prof(-1),step:true},{name:"heute",color:"var(--s1)",pts:prof(0),step:true,end:true}],tipReverse:true,
     xTicks:hTicks,tol:10,minStep:1,yFmt:v=>de(v/100,2),tipFmt:priceTxt,xFmt:m=>hm(cyc0+m*MIN)+" Uhr"});
 
+  renderWho(F);
   // Rückblick und Ausblick
   const hist=F.daily.filter(d=>d.lo!=null);
   const lf=hist.length?hist[0].t:cycStart(-7),lt=cycStart(FUT);
@@ -672,6 +673,63 @@ function showCalc(td){
 let calcPin=false;
 function hideCalc(){calcTip.hidden=true;calcFor=null;calcPin=false}
 const tblBody=$("tbl");
+/* ---------- Wer ist wann am günstigsten? ---------- */
+let whoNear=false;try{whoNear=localStorage.getItem("spk-near")==="1"}catch(e){}
+const isNear=x=>!x.unterwegs&&x.km!=null&&x.km<=15;
+function renderWho(F){
+  const sc=F.scope,T=now.getTime(),stn=S.stations;
+  // "nur in der Nähe" ändert nur etwas, wenn die Auswahl auch entferntere Tankstellen enthält
+  const canNear=!sc.personal&&stn.some((x,i)=>sc.allow[i]&&!isNear(x));
+  const near=canNear&&whoNear;
+  $("who-ctl").innerHTML=canNear?`<div class="seg seg-s"><button type="button" data-near="0" aria-pressed="${!near}">alle</button><button type="button" data-near="1" aria-pressed="${near}">nur in der Nähe</button></div><span class="small muted">${near?"bis 15 km, ohne unterwegs":"wie in der Tabelle"}</span>`:"";
+  $("who-sub").textContent=FUELNAME[F.fuel]+" · letzte 14 Tage";
+  // je Zeitpunkt die günstigste (bei "nur in der Nähe" neu bestimmt)
+  const pick=q=>{if(!near)return [q.bi,q.best];let bi=-1;q.st.forEach((v,i)=>{if(v==null||!sc.allow[i]||!isNear(stn[i]))return;if(bi<0||v<q.st[bi]-0.01||(Math.abs(v-q.st[bi])<=0.01&&sc.km[i]<sc.km[bi]))bi=i});return bi<0?null:[bi,q.st[bi]]};
+  const all=F.series.map(q=>{const r=pick(q);return r?{t:q.t,i:r[0],p:r[1]}:null}).filter(Boolean);
+  // feste Farben: nach Anteil über die ganze Datenzeit, damit eine Tankstelle ihre Farbe behält
+  const cntAll={};all.forEach(a=>cntAll[a.i]=(cntAll[a.i]||0)+1);
+  const top=Object.entries(cntAll).sort((a,b)=>b[1]-a[1]).map(e=>+e[0]).filter(i=>cntAll[i]/all.length>=0.03).slice(0,6);
+  const col=i=>{const k=top.indexOf(i);return k<0?"var(--c0)":`var(--c${k+1})`};
+  const nm=i=>stn[i].name+" "+(stn[i].place||"");
+  const d0=new Date(T);d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-13);const F0=d0.getTime();
+  const pts=all.filter(a=>a.t>=F0);
+  if(!pts.length){$("who-lg").innerHTML="";$("who-strip").innerHTML="";$("who-grid").innerHTML='<p class="small muted">Noch zu wenig Daten.</p>';return}
+  const cnt={};pts.forEach(a=>cnt[a.i]=(cnt[a.i]||0)+1);const n=pts.length;
+  const pct=v=>de(v/n*100,0)+" %",rest=n-top.reduce((a,i)=>a+(cnt[i]||0),0);
+  $("who-lg").innerHTML=top.map(i=>`<span><i style="background:${col(i)}"></i>${esc(nm(i))} · ${pct(cnt[i]||0)}</span>`).join("")
+    +(rest>0?`<span><i style="background:var(--c0)"></i>andere · ${pct(rest)}</span>`:"")+`<span><i style="border:1px solid var(--line)"></i>alle geschlossen</span>`;
+  const W=Math.max(300,$("who-grid").clientWidth||$("who").clientWidth-32),lw=54;
+  const axis=(y,cw,per)=>[0,6,12,18,24].map(h=>`<text x="${lw+h*per*cw}" y="${y}" font-size="10" fill="var(--ink-2)" text-anchor="${h===0?"start":h===24?"end":"middle"}">${h} Uhr</text>`).join("");
+  // üblicher Tag
+  const H=[...Array(24)].map(()=>({}));pts.forEach(a=>{const h=new Date(a.t).getHours();H[h][a.i]=(H[h][a.i]||0)+1});
+  const sw=(W-lw)/24;let sv=`<svg class="who-svg" viewBox="0 0 ${W} 44" width="${W}" height="44"><line x1="${lw}" x2="${W}" y1="26.5" y2="26.5" stroke="var(--line)"/><text x="${lw-6}" y="22" font-size="10" fill="var(--ink-2)" text-anchor="end">üblich</text>`;
+  const shOf=h=>{const e=Object.values(h);return e.length?Math.max(...e)/e.reduce((a,x)=>a+x,0):0},shMax=Math.max(...H.map(shOf))||1;
+  H.forEach((h,k)=>{const e=Object.entries(h);if(!e.length)return;e.sort((a,b)=>b[1]-a[1]);const w=+e[0][0],sh=e[0][1]/e.reduce((a,x)=>a+x[1],0);
+    const hh=Math.max(4,22*sh/shMax);sv+=`<rect data-c="h${k}" x="${lw+k*sw}" y="${26-hh}" width="${sw-1}" height="${hh}" rx="2" fill="${col(w)}"><title>${k}–${k+1} Uhr: ${esc(nm(w))} (${de(sh*100,0)} %)</title></rect>`});
+  $("who-strip").innerHTML=sv+axis(40,sw,1)+"</svg>";
+  // Tag für Tag: 14 Tage × 48 halbe Stunden
+  const B=48,rh=15,cw=(W-lw)/B,G=[...Array(14)].map(()=>[...Array(B)].map(()=>null));
+  pts.forEach(a=>{const d=new Date(a.t),r=Math.round((new Date(a.t).setHours(0,0,0,0)-F0)/DAY);if(r<0||r>13)return;const c=d.getHours()*2+(d.getMinutes()>=30?1:0);
+    const g=G[r][c]||(G[r][c]={n:{},lo:Infinity});g.n[a.i]=(g.n[a.i]||0)+1;g.lo=Math.min(g.lo,a.p)});
+  let gv=`<svg class="who-svg" viewBox="0 0 ${W} ${14*rh+22}" width="${W}" height="${14*rh+22}">`;
+  for(let r=0;r<14;r++){const d=new Date(F0+r*DAY+3*HOUR);
+    gv+=`<text x="${lw-6}" y="${r*rh+rh*.72}" font-size="9.5" fill="var(--ink-2)" text-anchor="end">${wd(d.getTime()).replace(".","")} ${d.getDate()}.${d.getMonth()+1}.</text>`;
+    for(let c=0;c<B;c++){const g=G[r][c];if(!g)continue;const w=+Object.entries(g.n).sort((a,b)=>b[1]-a[1])[0][0];
+      gv+=`<rect data-c="${r}-${c}" data-i="${w}" data-p="${g.lo}" x="${lw+c*cw}" y="${r*rh+1}" width="${Math.max(1,cw-.6)}" height="${rh-2}" rx="1" fill="${col(w)}"/>`}}
+  gv+=`<line x1="${lw+24*cw}" x2="${lw+24*cw}" y1="0" y2="${14*rh}" stroke="var(--ink)" stroke-dasharray="3 3"/>`+axis(14*rh+15,cw,2)+"</svg>";
+  $("who-grid").innerHTML=gv;$("who-grid").dataset.f0=F0;
+  $("who-info").textContent="Feld antippen für Tankstelle und Preis. Gestrichelt: 12 Uhr.";
+}
+$("who").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-near]");
+  if(b){whoNear=b.dataset.near==="1";try{localStorage.setItem("spk-near",whoNear?"1":"0")}catch(x){}renderWho(DATA[fuel]);return}
+  const r=e.target.closest("#who-grid rect[data-c]");if(!r)return;
+  const [row,c]=r.dataset.c.split("-").map(Number),t=+$("who-grid").dataset.f0+row*DAY+c*30*MIN+3*HOUR,d=new Date(t);d.setHours(Math.floor(c/2),c%2*30,0,0);
+  const i=+r.dataset.i,x=S.stations[i];
+  $("who-info").innerHTML=`<b>${dTxt2(d.getTime())}, ${hm(d)}–${hm(new Date(d.getTime()+30*MIN))} Uhr:</b> ${esc(x.name+" "+(x.place||""))}, ab ${priceTxt(+r.dataset.p)}`;
+  $("who-grid").querySelectorAll("rect.sel").forEach(q=>{q.classList.remove("sel");q.removeAttribute("stroke")});r.classList.add("sel");r.setAttribute("stroke","var(--ink)");r.setAttribute("stroke-width","1.5")});
+const dTxt2=t=>new Date(t).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+
 /* ---------- Preisverlauf einer Tankstelle ---------- */
 // Zustand bleibt über das automatische Neuladen (neue Preise) hinweg erhalten
 let hist=null;
