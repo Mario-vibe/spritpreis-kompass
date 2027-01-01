@@ -685,7 +685,9 @@ function renderWho(F){
   $("who-sub").textContent=FUELNAME[F.fuel]+" · letzte 14 Tage";
   // je Zeitpunkt die günstigste (bei "nur in der Nähe" neu bestimmt)
   const pick=q=>{if(!near)return [q.bi,q.best];let bi=-1;q.st.forEach((v,i)=>{if(v==null||!sc.allow[i]||!isNear(stn[i]))return;if(bi<0||v<q.st[bi]-0.01||(Math.abs(v-q.st[bi])<=0.01&&sc.km[i]<sc.km[bi]))bi=i});return bi<0?null:[bi,q.st[bi]]};
-  const all=F.series.map(q=>{const r=pick(q);return r?{t:q.t,i:r[0],p:r[1]}:null}).filter(Boolean);
+  // Der Rasterpunkt um :x5 zeigt den Stand nach dem Abruf um :x0 (Abruf alle 10 Minuten, kurz nach :x0).
+  // Deshalb 5 Minuten früher einsortieren, damit jedes Feld genau die Abrufe seiner Zeitspanne enthält.
+  const all=F.series.map(q=>{const r=pick(q);return r?{t:q.t-5*MIN,i:r[0],p:r[1]}:null}).filter(Boolean);
   // feste Farben: nach Anteil über die ganze Datenzeit, damit eine Tankstelle ihre Farbe behält
   const cntAll={};all.forEach(a=>cntAll[a.i]=(cntAll[a.i]||0)+1);
   const top=Object.entries(cntAll).sort((a,b)=>b[1]-a[1]).map(e=>+e[0]).filter(i=>cntAll[i]/all.length>=0.03).slice(0,6);
